@@ -6,7 +6,7 @@ const demo = async (page: Page) => { await page.goto('/'); await page.getByRole(
 const client = async (page: Page, nom: string) => { await page.getByRole('button', { name: 'New client' }).click(); await page.getByLabel('Name', { exact: true }).fill(nom); await page.getByRole('button', { name: 'Save', exact: true }).click(); await expect(page.getByRole('dialog')).toHaveCount(0); };
 const ligne = async (page: Page, nom: string, q: string, prix: string) => { await page.getByRole('button', { name: 'Add a line' }).click(); await page.getByLabel('Service or item').fill(nom); await page.getByLabel('Quantity').fill(q); await page.getByLabel('Unit price (Rs)').fill(prix); await page.getByRole('button', { name: 'Done' }).click(); };
 const total = (page: Page) => page.getByRole('status').filter({ hasText: 'Total' });
-const envoyer = async (page: Page) => { await page.getByRole('button', { name: 'Send', exact: true }).click(); await page.getByRole('button', { name: 'Number and send' }).click(); };
+const envoyer = async (page: Page) => { await page.getByRole('button', { name: 'Send', exact: true }).click(); await page.getByRole('button', { name: 'Give it its number' }).click(); };
 const attendre = (page: Page) => page.waitForTimeout(900);
 
 test.describe('sur téléphone', () => {
@@ -65,7 +65,7 @@ test('ce qui manque est dit avant l’envoi', async ({ page }) => {
 test('nouvelle version : l’envoi ferme l’ancienne ; un refus se confirme', async ({ page }) => {
   await demo(page); await page.goto('/#/quotes/demo-envoye'); const ancien = await page.getByRole('heading', { level: 1 }).innerText();
   await page.getByRole('button', { name: 'Make a new version' }).click(); await expect(page.getByRole('heading', { name: `Replaces ${ancien}` })).toBeVisible();
-  await page.getByRole('button', { name: 'Send', exact: true }).click(); await expect(page.getByRole('dialog')).toContainText(`will close ${ancien}`); await page.getByRole('button', { name: 'Number and send' }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click(); await expect(page.getByRole('dialog')).toContainText(`will close ${ancien}`); await page.getByRole('button', { name: 'Give it its number' }).click();
   await expect(page.getByText('Sent', { exact: true })).toBeVisible(); await page.getByRole('link', { name: ancien }).click();
   await expect(page.getByText('Replaced by')).toBeVisible(); await expect(page.getByText('Refused', { exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Make a new version' })).toHaveCount(0);
   await page.goBack(); await page.getByRole('button', { name: 'Mark as refused' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Mark as refused' }).click(); await expect(page.getByText('Refused', { exact: true })).toBeVisible();
@@ -115,7 +115,7 @@ test('une quantité à quatre chiffres se corrige sans changer d’échelle', as
 test('un numéro de carte n’est gardé nulle part et bloque l’envoi, même tapé lentement', async ({ page }) => {
   await commencer(page); await client(page, 'Boutik'); await ligne(page, 'Shelves', '1', '100'); const note = page.getByLabel('Note on the document');
   await note.fill('Start 411111111111111'); await attendre(page); await note.press('End'); await note.pressSequentially('1'); await expect(page.getByRole('alert')).toContainText('bank card'); await attendre(page);
-  await page.getByRole('button', { name: 'Send', exact: true }).click(); await expect(page.getByRole('dialog')).toContainText('bank card'); await expect(page.getByRole('button', { name: 'Number and send' })).toHaveCount(0); await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Send', exact: true }).click(); await expect(page.getByRole('dialog')).toContainText('bank card'); await expect(page.getByRole('button', { name: 'Give it its number' })).toHaveCount(0); await page.keyboard.press('Escape');
   const tout = () => page.evaluate(async () => { const db = await new Promise<IDBDatabase>(ok => { const r = indexedDB.open('karne'); r.onsuccess = () => ok(r.result); }); const r = await Promise.all([...db.objectStoreNames].map(n => new Promise(ok => { const q = db.transaction(n).objectStore(n).getAll(); q.onsuccess = () => ok(q.result); }))); db.close(); return JSON.stringify([r, { ...localStorage }]); });
   expect(await tout()).not.toContain('41111111'); await page.reload(); await expect(note).toHaveValue('Start '); expect(await tout()).not.toContain('41111111');
 });

@@ -177,7 +177,7 @@ export function SaisieDevis({ id, stocke }: { id: string; stocke: Devis | null }
       <div className="hidden overflow-y-auto p-8 lg:block">{totaux && <Apercu><Feuille {...feuille()} /></Apercu>}</div>
 
       {fenetre === 'client' && <FicheClient client={null} fermer={() => setFenetre(null)} fait={clientId => changer({ clientId })} />}
-      {fenetre === 'envoi' && <EnvoyerDevis devis={v} fermer={() => setFenetre(null)} enregistrer={enregistrer} envoye={() => aller(`quotes/${v.id}`, { remplacer: true })} />}
+      {fenetre === 'envoi' && <EnvoyerDevis devis={v} contenu={totaux ? feuille() : null} fermer={() => setFenetre(null)} enregistrer={enregistrer} envoye={() => aller(`quotes/${v.id}`, { remplacer: true })} />}
       {fenetre === 'suppression' && (
         <Dialogue titre={d.supprimer} fermer={() => setFenetre(null)}>
           <p className="mb-5">{d.supprimerSur}</p>

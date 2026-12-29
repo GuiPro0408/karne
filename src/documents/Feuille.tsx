@@ -1,100 +1,65 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { formaterMontant, formaterPourcentage, formaterQuantite, type Langue } from '../domaine/argent';
-import { calculerAcompte, type Ligne, type Part, type Totaux } from '../domaine/calculs';
-import { formaterJour, type Jour } from '../domaine/dates';
-import type { Client, Entreprise, Image } from '../domaine/modele';
-import { TEXTES_DOCUMENT } from '../textes/document';
+import { decrireFeuille, type ContenuFeuille } from './modele';
 
-export interface ContenuFeuille {
-  langue: Langue;
-  numero: string | null;
-  jour: Jour;
-  validite: Jour;
-  entreprise: Entreprise;
-  client: Client | null;
-  lignes: Ligne[];
-  remise: Part;
-  acompte: Part;
-  note: string;
-  totaux: Totaux;
-  logo: Image | null;
-  demo: boolean;
-}
-
-const Info = ({ nom, children }: { nom: string; children: ReactNode }) => <div className="min-w-0"><span className="block text-[12px]">{nom}</span><b className="block leading-snug break-words">{children}</b></div>;
+const Info = ({ nom, valeur }: { nom: string; valeur: string }) => <div className="min-w-0"><span className="block text-[12px]">{nom}</span><b className="block leading-snug break-words">{valeur}</b></div>;
 const COLONNES = 'grid-cols-[minmax(0,1fr)_88px_100px_112px]';
 
-/** Le document A4, à sa taille réelle (794 points de large). Il servira de modèle au PDF. */
-export function Feuille({ langue, numero, jour, validite, entreprise: e, client: c, lignes, remise, acompte, note, totaux: x, logo, demo }: ContenuFeuille) {
-  const t = TEXTES_DOCUMENT[langue];
-  const rs = (n: number) => formaterMontant(n, langue);
-  const date = (j: Jour) => formaterJour(j, langue);
-  // « 15 % : » en français, « 15%: » en anglais.
-  const espace = langue === 'fr' ? '\u00a0' : '';
-  const pourcent = (n: number) => ` ${formaterPourcentage(n)}${espace}%`;
-  const taux = (p: Part) => (p.type === 'pourcentage' ? pourcent(p.valeur) : '');
-  const a = calculerAcompte(x.total, acompte);
-  const sommes: [string, number][] = [
-    [t.sousTotal, x.sousTotal],
-    ...(x.remise > 0 ? [[t.remise + taux(remise), -x.remise]] satisfies [string, number][] : []),
-    ...(x.tva ? [[t.soumis, x.tva.base], ...(x.tva.nonSoumis > 0 ? [[t.nonSoumis, x.tva.nonSoumis]] : []), [t.tva + pourcent(x.tva.taux), x.tva.montant]] as [string, number][] : []),
-  ];
+/** Le document A4 à l'écran, à sa taille réelle : 794 points de large. `pdf/DocumentPdf.tsx` dessine le même modèle. */
+export function Feuille(contenu: ContenuFeuille) {
+  const m = decrireFeuille(contenu);
+  const [[titreSouche, reference] = ['', ''], ...souche] = m.souche;
   return (
-    <article lang={langue} aria-label={`${t.devis} ${numero ?? t.brouillon}`} className="grid min-h-[1123px] w-[794px] grid-cols-[158px_minmax(0,1fr)] bg-white text-[14px] leading-[1.4]">
-      <div className="flex flex-col gap-4 border-r-2 border-dotted border-encre pt-11 pr-3.5 pb-10 pl-[22px] text-[14px]">
-        <div><span className="block text-[12px]">{t.devis}</span><b className="text-numero">{numero ?? t.brouillon}</b></div>
-        <Info nom={t.date}>{date(jour)}</Info>
-        <Info nom={t.client}>{c?.nom || '…'}</Info>
-        <Info nom={t.total}>{'Rs\u00a0' + rs(x.total)}</Info>
-        <Info nom={t.valable}>{date(validite)}</Info>
+    <article lang={m.langue} aria-label={m.nom} className="grid min-h-[1123px] w-[794px] grid-cols-[158px_minmax(0,1fr)] bg-white text-[14px] leading-[1.4]">
+      <div className="flex flex-col gap-4 border-r-2 border-dotted border-encre pt-11 pr-3.5 pb-10 pl-[22px]">
+        <div><span className="block text-[12px]">{titreSouche}</span><b className="text-numero">{reference}</b></div>
+        {souche.map(([nom, valeur]) => <Info key={nom} nom={nom} valeur={valeur} />)}
       </div>
       <div className="flex min-w-0 flex-col pt-11 pr-11 pb-8 pl-[34px]">
         <header className="flex justify-between gap-6">
           <div className="min-w-0 break-words whitespace-pre-line">
-            {logo && <img src={`data:${logo.type};base64,${logo.base64}`} alt="" className="mb-3 max-h-20 max-w-56 object-contain object-left" />}
-            <b className="block text-[23px] leading-[1.1] tracking-tight">{e.nom}</b>
-            {[e.adresse, e.telephone && `${t.tel} ${e.telephone}`, e.email, e.brn && `${t.brn} ${e.brn}`, e.tva?.numero && `${t.numeroTva} ${e.tva.numero}`].filter(Boolean).join('\n')}
+            {m.logo && <img src={`data:${m.logo.type};base64,${m.logo.base64}`} alt="" className="mb-3 max-h-20 max-w-56 object-contain object-left" />}
+            <b className="block text-[23px] leading-[1.1] tracking-tight">{m.entreprise.nom}</b>
+            {m.entreprise.lignes.join('\n')}
           </div>
           <div className="shrink-0 text-right">
-            <b className="block text-[46px] leading-[0.85] tracking-[-0.05em]">{t.devis}</b>
-            {numero && <b className="mt-3 block text-xl text-numero">{t.numero} {numero}</b>}
-            {demo && <b className="mt-2 block text-[13px]">{t.demo}</b>}
+            <b className="block text-[46px] leading-[0.85] tracking-[-0.05em]">{m.titre}</b>
+            {m.numero && <b className="mt-3 block text-xl text-numero">{m.numero}</b>}
+            {m.demo && <b className="mt-2 block text-[13px]">{m.demo}</b>}
           </div>
         </header>
         <div className="mt-6 mb-5 grid grid-cols-[1.5fr_1fr_1fr] border-[1.5px] border-encre [&>*]:px-3 [&>*]:py-2.5 [&>*+*]:border-l [&>*+*]:border-encre">
           <div className="min-w-0 break-words whitespace-pre-line">
-            <span className="block text-[12px]">{t.client}</span><b>{c?.nom || t.aChoisir}</b>
-            {c && [c.adresse, c.brn && `${t.brn} ${c.brn}`, x.tva && c.numeroTva && `${t.numeroTva} ${c.numeroTva}`].filter(Boolean).map(s => `\n${s}`).join('')}
+            <span className="block text-[12px]">{m.client.titre}</span><b>{m.client.nom}</b>
+            {m.client.lignes.map(l => `\n${l}`).join('')}
           </div>
-          <Info nom={t.date}>{date(jour)}</Info>
-          <Info nom={t.valable}>{date(validite)}</Info>
+          {m.dates.map(([nom, valeur]) => <Info key={nom} nom={nom} valeur={valeur} />)}
         </div>
         <div role="table" className="flex flex-1 flex-col border-[1.5px] border-encre">
           <div role="row" className={`grid ${COLONNES} border-b-[1.5px] border-encre text-[12.5px] font-bold [&>*]:px-2.5 [&>*]:py-1.5 [&>*+*]:border-l [&>*+*]:border-encre [&>*+*]:text-right`}>
-            {[t.designation, t.quantite, t.prix, t.montant].map(n => <span key={n} role="columnheader">{n}</span>)}
+            {m.colonnes.map(n => <span key={n} role="columnheader">{n}</span>)}
           </div>
-          {lignes.map((l, i) => (
-            <div key={i} role="row" className={`grid ${COLONNES} min-h-[46px] border-b border-trait [&>*]:px-2.5 [&>*]:py-2 [&>*+*]:border-l [&>*+*]:border-encre [&>*+*]:text-right`}>
-              <span role="cell" className="min-w-0 break-words">{l.designation || '…'}{x.tva && !l.soumiseTva && <span className="block text-[12px]">{t.ligneNonSoumise}</span>}</span>
-              <span role="cell">{formaterQuantite(l.quantite, langue)} {l.unite}</span>
-              <span role="cell">{rs(l.prixUnitaire)}</span>
-              <span role="cell">{rs(x.montants[i] ?? 0)}</span>
+          {m.lignes.map((l, i) => (
+            <div key={i} role="row" className={`grid ${COLONNES} ${m.serre ? 'text-[11.5px]' : ''} min-h-[46px] border-b border-trait [&>*]:px-2.5 [&>*]:py-2 [&>*+*]:border-l [&>*+*]:border-encre [&>*+*]:text-right`}>
+              <span role="cell" className="min-w-0 break-words">{l.designation}{l.mention && <span className="block text-[12px]">{l.mention}</span>}</span>
+              <span role="cell" className="min-w-0 break-words">{l.quantite}</span>
+              <span role="cell">{l.prix}</span>
+              <span role="cell">{l.montant}</span>
             </div>
           ))}
           <div aria-hidden="true" className={`grid flex-1 ${COLONNES} [&>*+*]:border-l [&>*+*]:border-encre`} style={{ background: 'repeating-linear-gradient(#fff 0 45px, var(--color-trait) 45px 46px)' }}><i /><i /><i /><i /></div>
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_330px] gap-5">
           <div className="min-w-0 space-y-2 pt-3 text-[13px] break-words whitespace-pre-line">
-            {a.acompte > 0 && <p>{t.acompte + taux(acompte) + espace}: <b>{'Rs\u00a0' + rs(a.acompte)}</b>{'\n'}{t.solde + espace}: <b>{'Rs\u00a0' + rs(a.solde)}</b></p>}
-            {note && <p>{note}</p>}
-            {e.paiement && <p><b>{t.paiement}</b>{'\n'}{e.paiement}</p>}
+            {m.acompte.length > 0 && <p>{m.acompte.map(([nom, valeur]) => <span key={nom} className="block">{nom} <b>{valeur}</b></span>)}</p>}
+            {m.note && <p>{m.note}</p>}
+            {m.paiement && <p><b>{m.paiement.titre}</b>{'\n'}{m.paiement.texte}</p>}
           </div>
           <dl className="self-start border-[1.5px] border-t-0 border-encre">
-            {sommes.map(([nom, n]) => <div key={nom} className="flex justify-between gap-3 border-b border-trait px-2.5 py-1.5"><dt>{nom}</dt><dd className="whitespace-nowrap">{rs(n)}</dd></div>)}
-            <div className="flex justify-between gap-3 bg-aplat px-2.5 py-2.5 text-[21px] font-bold text-white"><dt>{t.totalRs}</dt><dd className="whitespace-nowrap">{rs(x.total)}</dd></div>
+            {m.sommes.map(([nom, valeur]) => <div key={nom} className="flex justify-between gap-3 border-b border-trait px-2.5 py-1.5"><dt>{nom}</dt><dd className="whitespace-nowrap">{valeur}</dd></div>)}
+            <div className="flex justify-between gap-3 bg-aplat px-2.5 py-2.5 text-[21px] font-bold text-white"><dt>{m.total[0]}</dt><dd className="whitespace-nowrap">{m.total[1]}</dd></div>
           </dl>
         </div>
-        {e.conditions && <p className="mt-4 text-[12px] break-words whitespace-pre-line">{e.conditions}</p>}
+        {m.conditions && <p className="mt-4 text-[12px] break-words whitespace-pre-line">{m.conditions}</p>}
       </div>
     </article>
   );

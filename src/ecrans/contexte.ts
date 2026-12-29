@@ -1,10 +1,11 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { jourAMaurice, type Jour } from '../domaine/dates';
 import { ErreurDonnees, type Depot, type Instantane } from '../donnees/depot';
 import { noterReprise, oublierReprise, type TypeSaisie } from '../donnees/reprise';
 import type { Sauvegardes } from '../donnees/sauvegardes';
 import { useTextes } from '../textes';
 import type { Textes } from '../textes/en';
+import { creerSaisie, type OptionsSaisie } from './saisie';
 
 export const BASE = 'karne';
 export const BASE_DEMO = 'karne-demo';
@@ -51,65 +52,25 @@ export function useAction() {
 
 const DELAI = 500;
 
-/**
- * Une saisie qui s'enregistre toute seule, et tout de suite si l'on quitte l'écran.
- * `nettoyer` retire ce qui ne doit pas être gardé ; null : rien à enregistrer.
- * `stocke` est la version de la base : si un autre onglet la change, elle remplace la nôtre, sauf pendant qu'on tape.
- */
-export function useSaisie<T extends object>({ type, id = '', stocke, depart, ecrire, nettoyer = v => v }: { type: TypeSaisie; id?: string; stocke: T | null; depart: () => T; ecrire: (v: T) => Promise<unknown>; nettoyer?: (v: T, nouveau: boolean) => T | null }) {
+/** Branche une saisie sur l'écran : la base d'un côté, la fermeture de la page de l'autre. */
+export function useSaisie<T extends object>({ type, id = '', stocke, depart, ecrire, nettoyer = v => v }: { type: TypeSaisie; id?: string; stocke: T | null; depart: () => T; ecrire: (v: T) => Promise<unknown>; nettoyer?: OptionsSaisie<T>['nettoyer'] }) {
   const t = useTextes();
   const base = useKarne().demo ? BASE_DEMO : BASE;
-  const [valeur, setValeur] = useState<T>(() => stocke ?? depart());
-  const [echec, setEchec] = useState<string | null>(null);
-  const derniere = useRef(valeur);
-  const ecrite = useRef(stocke && JSON.stringify(stocke));
-  /** La dernière version dont l'écriture est finie : une page fermée trop tôt repart d'elle. */
-  const confirmee = useRef(ecrite.current);
-  const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const file = useRef<Promise<void>>(Promise.resolve());
-  const options = useRef({ ecrire, nettoyer, t });
-  useEffect(() => { options.current = { ecrire, nettoyer, t }; });
-
-  const [{ enregistrer, changer, aGarder }] = useState(() => {
-    const aGarder = () => options.current.nettoyer(derniere.current, ecrite.current === null);
-    const vider = async () => {
-      const v = aGarder(); const texte = JSON.stringify(v); const avant = ecrite.current;
-      if (!v || texte === avant) return;
-      // Noté avant d'écrire : la base nous prévient de notre propre écriture.
-      ecrite.current = texte;
-      try { await options.current.ecrire(v); confirmee.current = texte; setEchec(null); oublierReprise(localStorage, base, type, id); } catch (e) { ecrite.current = avant; setEchec(messageErreur(e, options.current.t)); throw e; }
-    };
-    const enregistrer = (): Promise<void> => {
-      if (minuterie.current) clearTimeout(minuterie.current);
-      minuterie.current = null;
-      return (file.current = file.current.catch(() => undefined).then(vider));
-    };
-    const changer = (plus: Partial<T>) => {
-      derniere.current = { ...derniere.current, ...plus };
-      setValeur(derniere.current);
-      if (minuterie.current) clearTimeout(minuterie.current);
-      minuterie.current = setTimeout(() => void enregistrer().catch(() => undefined), DELAI);
-    };
-    return { enregistrer, changer, aGarder };
-  });
-
+  const actuel = useRef({ ecrire, nettoyer });
+  useEffect(() => { actuel.current = { ecrire, nettoyer }; });
+  const [saisie] = useState(() => creerSaisie<T>({
+    stocke, depart, delai: DELAI,
+    ecrire: v => actuel.current.ecrire(v),
+    nettoyer: (v, nouveau) => actuel.current.nettoyer(v, nouveau),
+    noter: (v, avant) => noterReprise(localStorage, base, type, id, v, avant),
+    oublier: () => oublierReprise(localStorage, base, type, id),
+  }));
+  const { valeur, erreur } = useSyncExternalStore(saisie.observer, saisie.lire);
+  useEffect(() => { if (stocke) saisie.recevoir(stocke); }, [saisie, stocke]);
   useEffect(() => {
-    if (!stocke || minuterie.current) return;
-    const texte = JSON.stringify(stocke);
-    if (texte === ecrite.current || JSON.stringify(derniere.current) !== ecrite.current) return;
-    ecrite.current = texte; confirmee.current = texte; derniere.current = stocke; setValeur(stocke);
-  }, [stocke]);
-
-  useEffect(() => {
-    const partir = () => {
-      const v = aGarder();
-      if (v && JSON.stringify(v) !== confirmee.current) noterReprise(localStorage, base, type, id, v, confirmee.current);
-      void enregistrer().catch(() => undefined);
-    };
-    const cache = () => { if (document.visibilityState === 'hidden') partir(); };
-    window.addEventListener('pagehide', partir); document.addEventListener('visibilitychange', cache);
-    return () => { window.removeEventListener('pagehide', partir); document.removeEventListener('visibilitychange', cache); partir(); };
-  }, [enregistrer, aGarder, base, type, id]);
-
-  return { valeur, changer, enregistrer, echec };
+    const cache = () => { if (document.visibilityState === 'hidden') saisie.partir(); };
+    window.addEventListener('pagehide', saisie.partir); document.addEventListener('visibilitychange', cache);
+    return () => { window.removeEventListener('pagehide', saisie.partir); document.removeEventListener('visibilitychange', cache); saisie.partir(); };
+  }, [saisie]);
+  return { valeur, changer: saisie.changer, enregistrer: saisie.enregistrer, echec: erreur ? messageErreur(erreur, t) : null };
 }

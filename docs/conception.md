@@ -226,7 +226,7 @@ Référence : `maquettes/a-karne.html`, palette Bordeaux.
 
 - A4, texte sélectionnable, polices incluses, même contenu que l'aperçu à l'écran.
 - Plusieurs pages : en-tête du tableau répété, numéro et page « 2 sur 3 » partout, souche complète sur la première page, totaux jamais seuls sur une page.
-- L'essai a montré que l'option testée n'aligne pas les chiffres. L'étape 4 doit y remédier et le prouver par un test sur les positions.
+- Chiffres de largeur égale, vérifiés par un test sur leur position.
 - Le moteur se charge au moment de s'en servir, puis reste disponible hors ligne. Il est mis en cache après l'installation, sans ralentir le premier affichage.
 - Nom de fichier : `F-2027-001-nom-du-client.pdf`. Partage par le menu du téléphone, sinon téléchargement.
 
