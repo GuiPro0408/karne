@@ -1,0 +1,107 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direction A · Karne</title>
+<style>
+@font-face{font-family:Work;src:url(polices/WorkSans-Regular.ttf);font-weight:400}
+@font-face{font-family:Work;src:url(polices/WorkSans-Bold.ttf);font-weight:700}
+:root{--encre:#231c1d;--plein:#651b2b;--rose:#dedbd8;--rosep:#f3f1ef;--rouge:#8c1d33;--trait:#bdb5b3;--clav:#e3dfdd;--clavt:#aaa19f;--blanc:#fff}
+[data-c=graphite]{--encre:#22252a;--plein:#22252a;--rose:#d6d8da;--rosep:#f1f2f3;--rouge:#b3201b;--trait:#b4b8bd;--clav:#dfe1e3;--clavt:#a2a6ab;--blanc:#fff}
+[data-c=aubergine]{--encre:#2f2338;--plein:#46304f;--rose:#dfdbe0;--rosep:#f4f2f5;--rouge:#b3201b;--trait:#bbb1c0;--clav:#e4dfe6;--clavt:#a89dae;--blanc:#fff}
+*{box-sizing:border-box;margin:0;min-width:0}
+body{background:var(--rose);color:var(--encre);font:400 16px/1.4 Work,Arial,sans-serif;font-variant-numeric:tabular-nums lining-nums;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+.tete{display:grid;grid-template-columns:1fr auto;gap:24px 64px;align-items:end;padding:44px 5vw 36px}
+.tete h1{font-size:64px;line-height:.95;letter-spacing:-.045em}
+.tete p{max-width:62ch;margin-top:12px;font-size:17px}
+.pal{display:flex}.pal div{width:104px;height:92px;padding:8px 10px;font-size:13px;line-height:1.25;display:flex;flex-direction:column;justify-content:end}
+section{padding:0 5vw 64px}h2{font-size:24px;letter-spacing:-.02em;margin-bottom:16px}
+.choix{display:flex;gap:8px;margin-top:12px}.choix button{height:44px;padding:0 16px;background:none;border:1px solid var(--encre);cursor:pointer}.choix [aria-pressed=true]{background:var(--plein);color:#fff}
+/* ordinateur */
+.pc{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);background:var(--blanc);height:940px;overflow:hidden;box-shadow:0 2px 0 var(--encre)}
+.saisie{background:var(--rosep);padding:26px 32px 0;display:flex;flex-direction:column}
+.barre{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}.barre b{font-size:22px;letter-spacing:-.03em}
+.ch{display:block;font-size:14px;margin-bottom:14px}.ch span{display:block;margin-bottom:4px}
+.val{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--encre);height:48px;padding:0 14px;font-size:17px;width:100%}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ls{border-top:1px solid var(--encre);margin-top:4px}
+.l{display:grid;grid-template-columns:1fr 116px;gap:4px 12px;padding:11px 0;border-bottom:1px solid var(--trait)}
+.l b{font-weight:400;font-size:17px}.l i{font-style:normal;text-align:right;font-size:17px}.l small{font-size:14px;grid-column:1/3}
+.aj{display:flex;gap:10px;margin:14px 0}.aj button{height:44px;padding:0 16px;background:none;border:1px solid var(--encre)}
+.pied{margin:auto -32px 0;background:var(--plein);color:#fff;padding:16px 32px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.pied small{display:block;font-size:14px}.pied strong{font-size:30px;letter-spacing:-.03em;line-height:1.1}
+.pied button{background:#fff;color:var(--plein);border:0;font-weight:700;height:52px;padding:0 20px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--rouge);outline-offset:3px}
+.scene{position:relative;background:var(--rose);overflow:hidden}
+.scene .pile{position:absolute;left:50%;top:28px;width:794px;height:1123px;transform:translateX(-50%) scale(.785);transform-origin:50% 0}
+/* document */
+.a4{width:794px;height:1123px;background:#fff;display:grid;grid-template-columns:158px 1fr;position:relative;font-size:14px;line-height:1.4}
+.souche{border-right:2px dotted var(--encre);padding:44px 14px 40px 22px;display:flex;flex-direction:column;gap:16px;font-size:12.5px;background:#fff}
+.souche b{display:block;font-size:14px;line-height:1.25}
+.feuille{font-size:14px;line-height:1.4;padding:44px 44px 34px 34px;display:flex;flex-direction:column;background:#fff}
+.h{display:flex;justify-content:space-between;gap:20px}.h h3{font-size:23px;letter-spacing:-.03em;line-height:1.1}
+.t{text-align:right}.t h4{font-size:46px;letter-spacing:-.05em;line-height:.85}.t em{display:block;font-style:normal;font-weight:700;font-size:15px;margin-top:9px}
+.no{color:var(--rouge);font-weight:700;font-size:20px;margin-top:8px}
+.inf{display:grid;grid-template-columns:1.35fr 1fr 1fr;border:1.5px solid var(--encre);margin:26px 0 20px}.inf div{padding:9px 12px 11px}.inf div+div{border-left:1px solid var(--encre)}
+.inf small,.souche small{display:block;font-size:12px}
+table{width:100%;border-collapse:collapse}
+.tab{flex:1;border:1.5px solid var(--encre);display:flex;flex-direction:column;position:relative}
+th{font-size:12.5px;text-align:left;padding:7px 10px;border-bottom:1.5px solid var(--encre)}td{padding:8px 10px;vertical-align:top;border-bottom:1px solid var(--trait);height:52px}
+td small{display:block;font-size:12.5px}.n{text-align:right;white-space:nowrap}
+th:nth-child(2),td:nth-child(2){width:88px}th:nth-child(3),td:nth-child(3){width:96px}th:nth-child(4),td:nth-child(4){width:110px}
+.vide{flex:1;background:repeating-linear-gradient(#fff 0 51px,var(--trait) 51px 52px)}
+.tab:before,.tab:after,.tab i{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--encre);right:110px;z-index:1}.tab:after{right:206px}.tab i{right:294px}
+.tot{align-self:end;width:330px;border:1.5px solid var(--encre);border-top:0}.tot div{display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--trait)}
+.tot .g{font-weight:700;font-size:21px;background:var(--plein);color:#fff;padding:10px;letter-spacing:-.02em;print-color-adjust:exact}
+.bas{display:grid;grid-template-columns:1fr 330px;gap:22px}.bas p{font-size:12.5px;padding-top:12px}
+.f{font-size:12px;margin-top:16px}
+.tampon{border:3px solid var(--rouge);color:var(--rouge);font-weight:700;font-size:20px;line-height:1.1;padding:8px 6px;text-align:center;transform:rotate(-7deg);margin-top:auto}.tampon small{font-weight:400;font-size:12px}
+/* le moment : la feuille du devis se détache, la souche reste */
+.dessous{position:absolute;inset:0;isolation:isolate}.detache{position:absolute;inset:0 0 0 158px;transition:transform .9s cubic-bezier(.5,0,.2,1),opacity .3s .65s;transform-origin:0 100%;box-shadow:0 1px 0 var(--trait);background:#fff;isolation:isolate}
+.detache .feuille{height:100%}
+.pile .tampon{opacity:0;transform:rotate(-7deg) scale(1.7);transition:.22s}
+.fait .tampon{opacity:1;transform:rotate(-7deg)}
+.fait .detache{transform:translate(720px,-90px) rotate(13deg);opacity:0;transition-delay:.35s,1s}
+.pc .apres,.fait .avant{display:none!important}.fait .apres{display:block!important}
+/* téléphone */
+.rang{display:grid;grid-template-columns:390px minmax(0,1fr);gap:64px;align-items:start}
+.tel{width:390px;height:844px;background:var(--rosep);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 0 1px var(--encre)}
+.tel .haut{padding:16px 18px 12px;display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:2px dotted var(--encre)}
+.tel .haut b{font-size:21px;letter-spacing:-.03em;display:block;line-height:1.1}
+.tel .corps{padding:4px 18px;flex:1;overflow:hidden}.tel .l{padding:9px 0}
+.ed{background:#fff;padding:14px 18px 12px;border-top:1.5px solid var(--encre)}.ed .ch{margin-bottom:10px}
+.actif{outline:3px solid var(--encre);outline-offset:-1px}.car{border-right:2px solid var(--rouge);padding-right:2px}
+.tel .pied{margin:0;padding:10px 18px}.tel .pied strong{font-size:27px}.tel .pied button{height:48px}
+.clav{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--clavt)}.clav span{background:var(--clav);height:49px;display:grid;place-items:center;font-size:23px}
+.papier{overflow-x:auto}.papier .a4{box-shadow:0 1px 0 var(--encre)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:1100px){.tete,.pc,.rang{grid-template-columns:minmax(0,1fr)}.pc{height:auto}.scene{height:940px}.scene .pile{left:0;transform:scale(.6);transform-origin:0 0}}
+</style>
+<header class="tete"><div><h1>Karne</h1><p>Le carnet autocopiant de l’artisan : feuille blanche, tableau réglé, numéro en couleur. La feuille se détache, la souche reste et relie le devis à la facture.</p><p style="font-size:15px">Maquette. Entreprise, client, numéros et montants inventés. Police : Work Sans.</p></div>
+<div><div class="pal" id="pal"></div><div class="choix" id="choix"></div></div></header>
+<section><h2>Sur ordinateur : la saisie à gauche, le document à droite</h2><div class="pc" id="pc"><div class="saisie">
+<div class="barre"><b><span class="avant">Devis D-2026-018</span><span class="apres">Facture F-2027-001</span></b><span class="avant">Envoyé</span><span class="apres">Émise, non modifiable</span></div>
+<div class="ch"><span>Client</span><div class="val">Pension Lakaz Lapli</div></div>
+<div class="ls" id="ls"></div><div class="aj"><button>Ajouter une ligne</button><button>Mes prestations</button></div>
+<div class="duo"><div class="ch"><span>Remise</span><div class="val"><span>5</span><span>%</span></div></div><div class="ch"><span>Acompte demandé</span><div class="val"><span>30</span><span>%</span></div></div></div>
+<div class="duo"><div class="ch"><span class="avant">Valable jusqu’au</span><span class="apres">Échéance</span><div class="val"><span class="avant">28 janvier 2027</span><span class="apres">3 février 2027</span></div></div><div class="ch"><span>Langue du document</span><div class="val">Français</div></div></div>
+<div class="pied"><div><small>Total, TVA comprise</small><strong class="tt"></strong></div><button id="go" type="button"><span class="avant">Accepté : faire la facture</span><span class="apres">Revoir le devis</span></button></div></div>
+<div class="scene"><div class="pile" id="pile"></div></div></div></section>
+<section><div class="rang"><div><h2>Sur téléphone</h2><div class="tel"><div class="haut"><div><b>Nouveau devis</b>Pension Lakaz Lapli</div><span>Brouillon</span></div><div class="corps" id="lt"></div>
+<div class="ed"><div class="ch"><span>Prestation</span><div class="val">Charnières à fermeture douce</div></div><div class="duo"><div class="ch"><span>Quantité</span><div class="val"><span>12</span><span>pièces</span></div></div><div class="ch"><span>Prix unitaire</span><div class="val actif"><span>Rs</span><span class="car">185.50</span></div></div></div></div>
+<div class="pied"><div><small>Total, TVA comprise</small><strong class="tt"></strong></div><button>Valider</button></div><div class="clav" id="k"></div></div></div>
+<div><h2>Le document A4</h2><div class="papier" id="a4"></div></div></div></section>
+<script src="exemple.js"></script><script>
+const L=(s=EX.lignes)=>s.map(l=>`<div class="l"><b>${l.t}</b><i>${rs(l.m)}</i><small>${qte(l.q)} ${l.u} × ${rs(l.p)}</small></div>`).join('');
+ls.innerHTML=L();lt.innerHTML=L(EX.lignes.filter((_,i)=>i!=2));document.querySelectorAll('.tt').forEach(e=>e.textContent='Rs '+rs(C.total));
+k.innerHTML=[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map(x=>`<span>${x}</span>`).join('');
+const e=EX.entreprise,c=EX.client;
+const souche=(f,t)=>{const x=f?EX.facture:EX.devis;return `<div class="souche"><div><small>${f?'Facture':'Devis'}</small><b style="color:var(--rouge)">${x.no}</b></div><div><small>Date</small><b>${x.date}</b></div><div><small>Client</small><b>${c.nom}</b></div><div><small>Total</small><b>Rs ${rs(C.total)}</b></div><div><small>${f?'À payer avant le':'Valable jusqu’au'}</small><b>${x.limite}</b></div>${t?`<div class="tampon">Accepté<small>le 4 janvier 2027</small></div>`:''}</div>`};
+const feuille=f=>{const x=f?EX.facture:EX.devis;return `<div class="feuille"><div class="h"><div><h3>${e.nom}</h3>${e.metier}<br>${e.adresse.join(', ')}<br>Tél. ${e.tel}<br>BRN ${e.brn}<br>N° TVA ${e.tva}</div><div class="t"><h4>${f?'Facture':'Devis'}</h4>${f?'<em>VAT INVOICE</em>':''}<div class="no">N° ${x.no}</div></div></div>
+<div class="inf"><div><small>Client</small><b>${c.nom}</b><br>${c.adresse.join(', ')}<br>BRN ${c.brn}</div><div><small>Date</small><b>${x.date}</b></div><div><small>${f?'Échéance':'Valable jusqu’au'}</small><b>${x.limite}</b></div></div>
+<div class="tab"><i></i><table><tr><th>Désignation<th class="n">Quantité<th class="n">Prix<th class="n">Montant (Rs)</tr>${EX.lignes.map(l=>`<tr><td>${l.t}<small>${l.d}</small><td class="n">${qte(l.q)} ${l.u}<td class="n">${rs(l.p)}<td class="n">${rs(l.m)}</tr>`).join('')}</table><div class="vide"></div></div>
+<div class="bas"><p>${f?`Suite au devis ${EX.devis.no}, accepté le 4 janvier 2027.<br>Acompte à la commande : Rs ${rs(C.acompte)}<br>Solde à l’échéance : Rs ${rs(C.solde)}`:`Acompte demandé à la commande : Rs ${rs(C.acompte)} (30 %).<br>Travaux prévus dix jours après accord.`}<br>Paiement : ${e.compte}</p><div class="tot"><div><span>Sous-total</span><span>${rs(C.brut)}</span></div><div><span>Remise 5 %</span><span>− ${rs(C.remise)}</span></div><div><span>Montant soumis à la TVA</span><span>${rs(C.net)}</span></div><div><span>TVA 15 %</span><span>${rs(C.tva)}</span></div><div class="g"><span>Total Rs</span><span>${rs(C.total)}</span></div></div></div><div class="f">Document de démonstration. Page 1 sur 1</div></div>`};
+a4.innerHTML=`<div class="a4">${souche(1,1)}${feuille(1)}</div>`;
+pile.innerHTML=`<div class="a4 dessous"><div style="display:contents" class="s">${souche(0,1)}</div>${feuille(1)}</div><div class="detache">${feuille(0)}</div>`;
+const noms={bordeaux:'Bordeaux',graphite:'Graphite',aubergine:'Aubergine'},peindre=n=>{document.documentElement.dataset.c=n;const v=getComputedStyle(document.documentElement);
+pal.innerHTML=[['Aplat','plein','#fff'],['Texte','encre','#fff'],['Bureau','rose',v.getPropertyValue('--encre')],['Numéro','rouge','#fff']].map(([t,k,c])=>`<div style="background:var(--${k});color:${c}"><b>${t}</b>${v.getPropertyValue('--'+k).toUpperCase()}</div>`).join('');
+choix.innerHTML=Object.entries(noms).map(([k,t])=>`<button type="button" aria-pressed="${k==n}" onclick="peindre('${k}')">${t}</button>`).join('')};window.peindre=peindre;peindre(new URLSearchParams(location.search).get('c')||'bordeaux');
+go.onclick=()=>pc.classList.toggle('fait');if(location.hash==='#joue')setTimeout(()=>go.click(),300);if(location.hash==='#fait')pc.classList.add('fait');
+</script></html>
