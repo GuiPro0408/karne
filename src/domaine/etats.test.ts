@@ -62,5 +62,6 @@ describe('etatFacture', () => {
     expect(etatFacture(facture({ avoirs: [4000, 6000] }), LENDEMAIN).etat).toBe('annulee');
     expect(etatFacture(facture({ ...paye(10000), avoirs: [10000] }), LENDEMAIN)).toMatchObject({ etat: 'annulee', aRembourser: 10000 });
   });
+  test('une facture offerte s’annule quand toutes ses lignes sont corrigées', () => expect(etatFacture(facture({ total: 0, toutCorrige: true }), JOUR).etat).toBe('annulee'));
   test('une facture offerte est payée, pas annulée', () => expect(etatFacture(facture({ total: 0 }), JOUR).etat).toBe('payee'));
 });

@@ -1,11 +1,11 @@
-import type { Devis, Entreprise } from '../domaine/modele';
+import type { Devis, Entreprise, Facture } from '../domaine/modele';
 import type { Depot } from './depot';
 
 /**
  * Le navigateur peut fermer la page avant la fin d'une écriture dans IndexedDB. La dernière saisie est donc
  * d'abord notée ici, d'un coup, puis reprise à l'ouverture suivante si rien d'autre n'a changé entre-temps.
  */
-export type TypeSaisie = 'devis' | 'entreprise';
+export type TypeSaisie = 'devis' | 'factures' | 'entreprise';
 const cle = (base: string, type: TypeSaisie, id: string) => `karne-reprise:${base}:${type}:${id}`;
 
 /** `avant` : la version de la base sur laquelle cette saisie s'appuie. */
@@ -21,12 +21,13 @@ export async function rejouerReprises(s: Storage, base: string, depot: Depot): P
   const cles = Array.from({ length: s.length }, (_, i) => s.key(i)).filter((k): k is string => k?.startsWith(debut) ?? false);
   for (const k of cles) {
     try {
-      const { valeur, avant } = JSON.parse(s.getItem(k) ?? '') as { valeur: Devis | Entreprise; avant: string | null };
+      const { valeur, avant } = JSON.parse(s.getItem(k) ?? '') as { valeur: Devis | Facture | Entreprise; avant: string | null };
       const { donnees } = await depot.lire();
-      const devis = k.startsWith(`${debut}devis:`);
-      const actuel = devis ? donnees.devis.find(d => d.id === (valeur as Devis).id) : donnees.entreprise;
+      const type = k.slice(debut.length).split(':')[0] as TypeSaisie;
+      const actuel = type === 'entreprise' ? donnees.entreprise : donnees[type].find(d => d.id === (valeur as Devis | Facture).id);
       if ((actuel ? JSON.stringify(actuel) : null) === avant) {
-        if (devis) await depot.enregistrerBrouillon('devis', valeur as Devis);
+        if (type === 'devis') await depot.enregistrerBrouillon('devis', valeur as Devis);
+        else if (type === 'factures') await depot.enregistrerBrouillon('factures', valeur as Facture);
         else {
           const e = valeur as Entreprise;
           // Un logo tout juste choisi n'a peut-être pas été enregistré : le reste compte plus que lui.

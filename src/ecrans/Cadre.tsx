@@ -6,10 +6,10 @@ import type { Textes } from '../textes/en';
 import { useKarne } from './contexte';
 import { Lien } from './elements';
 
-const DEVANT = ['quotes', 'clients', 'services'] as const;
-const DERRIERE = ['business', 'backup'] as const;
-type Page = (typeof DEVANT)[number] | (typeof DERRIERE)[number] | 'more';
-const nomPage = (p: Page, t: Textes) => ({ quotes: t.nav.devis, clients: t.nav.clients, services: t.nav.prestations, business: t.nav.entreprise, backup: t.nav.sauvegarde, more: t.nav.plus })[p];
+const DEVANT = ['quotes', 'invoices', 'clients'] as const;
+const DERRIERE = ['services', 'business', 'backup'] as const;
+export type Page = (typeof DEVANT)[number] | (typeof DERRIERE)[number] | 'more';
+const nomPage = (p: Page, t: Textes) => ({ quotes: t.nav.devis, invoices: t.nav.factures, clients: t.nav.clients, services: t.nav.prestations, business: t.nav.entreprise, backup: t.nav.sauvegarde, more: t.nav.plus })[p];
 
 function texteSauvegarde(e: EtatSauvegarde, t: Textes): string {
   const b = t.bandeau;
@@ -45,7 +45,7 @@ export function Cadre({ page, plein, effacerDemo, children }: { page: Page; plei
         <nav aria-label={t.nav.menu} className="hidden flex-1 gap-7 lg:flex">{[...DEVANT, ...DERRIERE].map(p => lien(p, haut))}</nav>
         <div className="flex items-center gap-6">{sauvegardes && <EtatDeSauvegarde s={sauvegardes} />}<Lien lang={t.langue === 'en' ? 'fr' : 'en'} className="hidden text-sm lg:block" onClick={changerLangue}>{t.autreLangue}</Lien></div>
       </header>
-      <main ref={contenu} tabIndex={-1} className={`outline-none ${plein ? 'lg:min-h-0 lg:flex-1' : 'px-4 py-7 sm:px-8 lg:py-10'}`}>{children}</main>
+      <main ref={contenu} tabIndex={-1} className={`outline-none ${plein ? 'lg:min-h-0 lg:flex-1' : 'overflow-x-clip' /* la feuille qui s'envole n'élargit pas la page */} ${plein ? '' : 'px-4 py-7 sm:px-8 lg:py-10'}`}>{children}</main>
       {!plein && (
         <nav aria-label={t.nav.menu} className="fixed inset-x-0 bottom-0 z-10 flex border-t border-encre bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
           {[...DEVANT, 'more' as const].map(p => <a key={p} href={`#/${p}`} aria-current={p === page || (p === 'more' && (DERRIERE as readonly string[]).includes(page)) ? 'page' : undefined} className="flex min-h-16 flex-1 items-center justify-center border-t-4 border-transparent px-1 text-center text-[15px] aria-[current]:border-aplat aria-[current]:font-bold">{nomPage(p, t)}</a>)}

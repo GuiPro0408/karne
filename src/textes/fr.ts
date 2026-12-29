@@ -19,8 +19,9 @@ export const fr: Textes = {
   garde: 'Gardé dans ce navigateur.',
   carte: 'Cela ressemble à un numéro de carte bancaire. Karne n’en garde aucun : retirez-le pour continuer.',
   nombre: 'Karne ne comprend pas ce nombre. La dernière valeur est gardée.',
+  jour: 'Entrez une date complète.',
   tropGrand: 'Ce total est trop grand pour Karne.',
-  nav: { menu: 'Menu principal', devis: 'Devis', clients: 'Clients', prestations: 'Prestations', plus: 'Plus', entreprise: 'Mon entreprise', sauvegarde: 'Sauvegarde' },
+  nav: { menu: 'Menu principal', devis: 'Devis', factures: 'Factures', clients: 'Clients', prestations: 'Prestations', plus: 'Plus', entreprise: 'Mon entreprise', sauvegarde: 'Sauvegarde' },
   bandeau: { aucune: 'Aucune sauvegarde', derniere: quand => `Sauvegarde : ${quand}`, depuis: nombre => (nombre === 0 ? 'aucun changement depuis' : `${n(nombre, 'changement')} depuis`), attention: 'Sauvegarde à vérifier' },
   demo: { bandeau: 'Démonstration. Tous les noms et numéros sont inventés.', quitter: 'Effacer la démonstration et commencer', sauvegarde: 'La démonstration n’est pas sauvegardée. Effacez-la pour commencer avec votre entreprise.' },
 
@@ -54,8 +55,8 @@ export const fr: Textes = {
     confirmer: 'Envoyer ce devis ?', figer: 'Il reçoit son numéro et ne se modifie plus. Vous pourrez toujours faire une nouvelle version. Le PDF à partager vient juste après.', prochain: 'Prochain numéro', date: 'Date d’émission',
     dateAnterieure: 'Cette date est antérieure à votre dernier document. Vérifiez la date de cet appareil.', dateLointaine: 'Cette date dépasse de plus de 60 jours votre dernier document. Vérifiez la date de cet appareil.', dateBonne: 'La date est bonne',
     numeroter: 'Lui donner son numéro',
-    emis: jour => `Envoyé le ${jour}`, nouvelleVersion: 'Faire une nouvelle version', reprendre: 'Continuer la nouvelle version', refuser: 'Marquer comme refusé', refuserSur: 'Marquer ce devis comme refusé ?', facture: 'Transformer un devis accepté en facture arrive à l’étape 5.',
-    remplacePar: 'Remplacé par', remplace: 'Remplace',
+    emis: jour => `Envoyé le ${jour}`, nouvelleVersion: 'Faire une nouvelle version', reprendre: 'Continuer la nouvelle version', refuser: 'Marquer comme refusé', refuserSur: 'Marquer ce devis comme refusé ?',
+    remplacePar: 'Remplacé par', remplace: 'Remplace', accepter: 'Accepté : faire la facture', refaire: 'Faire la facture', sesFactures: 'Facture',
   },
   pdf: {
     prepare: 'Préparation du PDF…', partager: 'Partager le PDF', telecharger: 'Télécharger le PDF', reessayer: 'Réessayer',
@@ -65,12 +66,27 @@ export const fr: Textes = {
     absents: liste => `Le PDF laisse de côté des caractères qu’il ne sait pas imprimer : ${liste}`,
   },
   manques: {
-    nom: 'Le nom de votre entreprise manque.', client: 'Choisissez un client.', lignes: 'Ajoutez au moins une ligne.', ligne_incomplete: 'Une ligne n’a pas de nom ou pas de quantité.', validite: 'La date de validité est passée.',
+    nom: 'Le nom de votre entreprise manque.', client: 'Choisissez un client.', lignes: 'Ajoutez au moins une ligne.', ligne_incomplete: 'Une ligne n’a pas de nom ou pas de quantité.', validite: 'La date de validité est passée.', echeance: 'L’échéance est passée.',
     adresse: 'Votre adresse manque.', brn: 'Votre BRN manque.', numero_tva: 'Votre numéro de TVA manque.', brn_client: 'Le BRN du client manque.',
   },
   erreursDonnees: {
     document_emis: 'Ce document a déjà été envoyé. Il ne se modifie plus.', ancien_devis_ferme: 'L’ancienne version a été acceptée ou remplacée : celle-ci ne peut plus être envoyée.', lien_absent: 'Le client a été retiré dans un autre onglet. Choisissez-en un autre.',
-    montant_trop_grand: 'Ce total est trop grand pour Karne.', introuvable: 'Cet élément n’existe plus.', action_impossible: 'Ce devis a changé dans un autre onglet. Regardez-le à nouveau.', numerotation_commencee: 'Cette numérotation a déjà commencé.',
+    montant_trop_grand: 'Ce total est trop grand pour Karne.', introuvable: 'Cet élément n’existe plus.', action_impossible: 'Cela a changé dans un autre onglet. Regardez à nouveau.', date_future: 'Un paiement ne se date pas dans le futur.', avoir_trop_grand: 'Cet avoir corrige plus que ce qui reste sur la facture.', mouvement_refuse: 'Ce paiement ne correspond pas à ce qui reste sur la facture.', numerotation_commencee: 'Cette numérotation a déjà commencé.',
+  },
+
+  factures: {
+    titre: 'Factures', nouvelle: 'Nouvelle facture', aucune: 'Aucune facture. Acceptez un devis pour en faire une, ou commencez une nouvelle facture.', aucuneTrouvee: 'Aucune facture ne correspond.', retour: 'Toutes les factures', introuvable: 'Cette facture n’est pas dans ce navigateur.',
+    etats: { brouillon: 'Brouillon', emise: 'Émise', payee_en_partie: 'Payée en partie', payee: 'Payée', en_retard: 'En retard', annulee: 'Annulée', avoir: 'Avoir' },
+    echeance: 'Échéance', due: jour => `Échéance ${jour}`, resteListe: montant => `reste ${montant}`,
+    emettre: 'Émettre', confirmer: 'Émettre cette facture ?', emettreOui: 'Émettre la facture', garder: 'Garder en brouillon', figer: 'Une facture émise ne se modifie plus et ne se supprime plus. Une erreur se corrige par un avoir.',
+    tvaDue: 'La TVA devient due sur tout le montant dès maintenant, même avant le paiement de votre client.', avertissements: 'Vos documents devraient aussi indiquer :', duDevis: numero => `Suite au devis ${numero}`,
+    dejaExpire: 'Ce devis a expiré. Vous pouvez encore l’accepter.', dejaRefuse: 'Ce devis était marqué comme refusé. Vous pouvez encore l’accepter.', ecart: (devis, facture) => `Le devis accepté était de Rs ${devis}. Cette facture est de Rs ${facture} : les lignes ou vos réglages de TVA ont changé depuis.`,
+    emise: jour => `Émise le ${jour}`, total: 'Total', paye: 'Payé', corrige: 'Corrigé par avoir', reste: 'Reste à payer', aRembourser: 'À rembourser au client',
+    paiements: 'Paiements', payer: 'Enregistrer un paiement', rembourser: 'Enregistrer un remboursement', montant: 'Montant (Rs)', date: 'Date', moyen: 'Moyen', moyens: { especes: 'Espèces', virement: 'Virement', cheque: 'Chèque', mobile: 'Paiement mobile', autre: 'Autre' }, note: 'Note, pour vous seulement',
+    toutLeReste: 'Tout le reste', acompte: 'L’acompte', enregistrer: 'Enregistrer', refund: 'Remboursement', annule: 'Annulé', annuler: 'Annuler ce paiement', annulerSur: 'Annuler ce paiement ? Il reste dans la liste, barré.', garderPaiement: 'Le garder',
+    refus: { montant_invalide: 'Entrez un montant au-dessus de zéro.', depasse_le_reste: 'C’est plus que le reste à payer.', rien_a_rembourser: 'C’est plus que ce que vous devez au client.', cible_invalide: 'Ce paiement n’existe plus.', deja_annule: 'Ce paiement est déjà annulé.', deja_rembourse: 'Cet argent a déjà été remboursé. Annulez d’abord le remboursement.', identifiant_deja_utilise: 'Ce paiement est déjà enregistré.' },
+    avoirs: 'Avoirs', corriger: 'Corriger par un avoir', avoirTitre: 'Avoir', avoirAide: 'Choisissez ce qu’il faut retirer de la facture. La remise et la TVA suivent la facture.', avoirAideSansTva: 'Choisissez ce qu’il faut retirer de la facture. La remise suit la facture.', tout: 'Tout', restant: quantite => `sur ${quantite}`, motif: 'Motif, imprimé sur l’avoir', totalAvoir: 'Total de l’avoir', avoirFiger: 'Un avoir reçoit son numéro et ne se modifie plus.', creer: 'Émettre l’avoir', rienACorriger: 'Entrez au moins une quantité.', facture: 'Corrige la facture', retourFacture: 'Retour à la facture', avoirIntrouvable: 'Cet avoir n’est pas dans ce navigateur.',
+    sauver: 'Mettez votre sauvegarde en lieu sûr', sauverTexte: 'D’ici là, cette facture n’existe que dans ce navigateur.', plusTard: 'Plus tard',
   },
 
   clients: {

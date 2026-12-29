@@ -3,8 +3,9 @@ import { contientCarte } from '../domaine/carte';
 import { calculerSiPossible, type Totaux } from '../domaine/calculs';
 import { FormeInattendue, type Controle } from '../domaine/controle';
 import { estDepasse, type Jour } from '../domaine/dates';
+import { resteACorriger } from '../domaine/factures';
 import { controlerEmission, type Manque } from '../domaine/emission';
-import { actionsDevis, peutRemplacer } from '../domaine/etats';
+import { actionsDevis, etatFacture, peutRemplacer } from '../domaine/etats';
 import type { Avoir, Client, Devis, Donnees, Emission, Entreprise, Facture, Image, MouvementEnregistre, Prestation } from '../domaine/modele';
 import { attribuerNumero, fixerDepart, type Compteurs, type Serie } from '../domaine/numeros';
 import { refusMouvement, type RefusMouvement } from '../domaine/paiements';
@@ -14,7 +15,7 @@ import { LISTES, MAGASINS, nouvelleCopie, ouvrirBase, type Ecriture, type Etat, 
 /** Version de la mise en page des documents. */
 const MODELE = 1;
 
-export type CodeDonnees = 'introuvable' | 'document_emis' | 'incomplet' | 'ancien_devis_ferme' | 'avoir_trop_grand' | 'mouvement_refuse' | 'numerotation_commencee' | 'invalide' | 'lien_absent' | 'montant_trop_grand' | 'action_impossible' | 'carte' | 'stockage_plein';
+export type CodeDonnees = 'introuvable' | 'document_emis' | 'incomplet' | 'ancien_devis_ferme' | 'avoir_trop_grand' | 'mouvement_refuse' | 'numerotation_commencee' | 'invalide' | 'lien_absent' | 'montant_trop_grand' | 'action_impossible' | 'carte' | 'date_future' | 'stockage_plein';
 
 export class ErreurDonnees extends Error {
   readonly manques: Manque[];
@@ -29,6 +30,8 @@ export class ErreurDonnees extends Error {
 type Contenu = Omit<Emission, 'numero' | 'jour' | 'ordre' | 'modele'>;
 interface Documents { devis: Devis; factures: Facture; avoirs: Avoir }
 export type TypeDocument = keyof Documents;
+/** Le document et le total que l'utilisateur vient de confirmer. */
+export interface Vu { document: Devis | Facture | Avoir; total: number }
 
 export interface Instantane { donnees: Donnees; revision: number; origine: string; copie: string; departs: Compteurs }
 
@@ -63,6 +66,17 @@ async function toutLire(tx: Lecture | Ecriture, etat: Etat): Promise<Donnees> {
 
 const avoirsEmis = async (tx: Ecriture, factureId: string): Promise<Avoir[]> =>
   (await tx.objectStore('avoirs').getAll()).filter(a => a.factureId === factureId && a.emission);
+
+/** Où en est chaque facture d'un devis. Le devis n'en a qu'une active à la fois. */
+async function facturesDuDevis(tx: Ecriture, devisId: string, sauf = ''): Promise<('brouillon' | 'emise' | 'annulee')[]> {
+  const factures = (await tx.objectStore('factures').getAll()).filter(f => f.devisId === devisId && f.id !== sauf);
+  return Promise.all(factures.map(async f => {
+    if (!f.emission) return 'brouillon';
+    const emis = await avoirsEmis(tx, f.id);
+    const avoirs = emis.map(a => a.emission!.totaux.total);
+    return etatFacture({ toutCorrige: resteACorriger(f, emis).every(q => q === 0), emise: true, echeance: f.echeance, total: f.emission.totaux.total, avoirs, mouvements: [] }, f.echeance).etat === 'annulee' ? 'annulee' : 'emise';
+  }));
+}
 
 export type Depot = Awaited<ReturnType<typeof ouvrirDepot>>;
 
@@ -137,7 +151,10 @@ export async function ouvrirDepot(nom: string) {
   async function emettreFacture(tx: Ecriture, etat: Etat, id: string, jour: Jour): Promise<string> {
     const f = exiger(await tx.objectStore('factures').get(id));
     if (f.emission) throw new ErreurDonnees('document_emis');
-    const emission = numeroter(etat, 'F', jour, await preparerEmission(tx, etat, 'facture', f));
+    const contenu = await preparerEmission(tx, etat, 'facture', f);
+    if (estDepasse(f.echeance, jour)) throw new ErreurDonnees('incomplet', { manques: ['echeance'] });
+    if (f.devisId !== null && (await facturesDuDevis(tx, f.devisId, f.id)).includes('emise')) throw new ErreurDonnees('action_impossible');
+    const emission = numeroter(etat, 'F', jour, contenu);
     await tx.objectStore('factures').put({ ...f, emission });
     return emission.numero;
   }
@@ -158,6 +175,15 @@ export async function ouvrirDepot(nom: string) {
   }
 
   const EMETTRE = { devis: emettreDevis, factures: emettreFacture, avoirs: emettreAvoir };
+
+  async function emettre(tx: Ecriture, etat: Etat, type: TypeDocument, id: string, jour: Jour, vu?: Vu): Promise<string> {
+    const avant = await tx.objectStore(type).get(id);
+    // Ce qui part est ce que l'utilisateur a sous les yeux, pas ce qu'un autre onglet vient d'écrire.
+    if (vu && avant && !avant.emission && JSON.stringify(avant) !== JSON.stringify(vu.document)) throw new ErreurDonnees('action_impossible');
+    const numero = await EMETTRE[type](tx, etat, id, jour);
+    if (vu && (await tx.objectStore(type).get(id))?.emission?.totaux.total !== vu.total) throw new ErreurDonnees('action_impossible');
+    return numero;
+  }
 
   /** Remplace tout, dans la transaction reçue. */
   async function poser(tx: Ecriture, etat: Etat, d: Donnees): Promise<void> {
@@ -260,15 +286,31 @@ export async function ouvrirDepot(nom: string) {
       if (!actionsDevis(d, [], jour).refuser) throw new ErreurDonnees('action_impossible');
       await tx.objectStore('devis').put({ ...d, etat: 'refuse' });
     }),
-    /** Numéro et copie figée dans la même transaction. Renvoie le numéro. */
-    emettre: (type: TypeDocument, id: string, jour: Jour, vu?: { document: Devis | Facture | Avoir; total: number }) => ecrire(async (tx, etat) => {
-      const avant = await tx.objectStore(type).get(id);
-      // Ce qui part est ce que l'utilisateur a sous les yeux, pas ce qu'un autre onglet vient d'écrire.
-      if (vu && avant && !avant.emission && JSON.stringify(avant) !== JSON.stringify(vu.document)) throw new ErreurDonnees('action_impossible');
-      const numero = await EMETTRE[type](tx, etat, id, jour);
-      if (vu && (await tx.objectStore(type).get(id))?.emission?.totaux.total !== vu.total) throw new ErreurDonnees('action_impossible');
-      return numero;
+    /**
+     * Le devis passe en accepté et la facture naît, ensemble. `vu` : ce que l'utilisateur a confirmé ;
+     * null garde la facture en brouillon. Renvoie le numéro, s'il y en a un.
+     */
+    accepterDevis: (id: string, facture: Facture, jour: Jour, vu: Vu | null) => ecrire(async (tx, etat) => {
+      const d = exiger(await tx.objectStore('devis').get(id));
+      const actions = actionsDevis(d, await facturesDuDevis(tx, id), jour);
+      if ((actions.accepter === 'non' && !actions.facturer) || facture.devisId !== id) throw new ErreurDonnees('action_impossible');
+      controler(FORMES.factures, facture);
+      await verifierLiens(tx, facture);
+      if (facture.emission || (await tx.objectStore('factures').getKey(facture.id)) !== undefined) throw new ErreurDonnees('document_emis');
+      await tx.objectStore('devis').put({ ...d, etat: 'accepte' });
+      await tx.objectStore('factures').put(facture);
+      return vu ? emettre(tx, etat, 'factures', facture.id, jour, vu) : null;
     }),
+    /** Un avoir se crée et s'émet d'un coup. `total` : le montant affiché à l'utilisateur. */
+    creerAvoir: (a: Avoir, jour: Jour, total: number) => ecrire(async (tx, etat) => {
+      controler(FORMES.avoirs, a);
+      await verifierLiens(tx, a);
+      if (a.emission || (await tx.objectStore('avoirs').getKey(a.id)) !== undefined) throw new ErreurDonnees('document_emis');
+      await tx.objectStore('avoirs').put(a);
+      return emettre(tx, etat, 'avoirs', a.id, jour, { document: a, total });
+    }),
+    /** Numéro et copie figée dans la même transaction. Renvoie le numéro. */
+    emettre: (type: TypeDocument, id: string, jour: Jour, vu?: Vu) => ecrire((tx, etat) => emettre(tx, etat, type, id, jour, vu)),
     fixerDepart: (serie: Serie, annee: number, prochain: number) => ecrire(async (_tx, etat) => {
       const cle = `${serie}-${annee}`;
       const { [cle]: rang, ...autres } = etat.compteurs;
@@ -276,8 +318,9 @@ export async function ouvrirDepot(nom: string) {
       try { etat.compteurs = fixerDepart(corrigeable ? autres : etat.compteurs, serie, annee, prochain); } catch { throw new ErreurDonnees('numerotation_commencee'); }
       etat.departs = { ...etat.departs, [cle]: prochain - 1 };
     }),
-    ajouterMouvement: (m: MouvementEnregistre) => ecrire(async tx => {
+    ajouterMouvement: (m: MouvementEnregistre, aujourdhui: Jour = m.jour) => ecrire(async tx => {
       controler(FORMES.mouvements, m);
+      if (m.jour > aujourdhui) throw new ErreurDonnees('date_future');
       const f = exiger(await tx.objectStore('factures').get(m.factureId));
       if (!f.emission) throw new ErreurDonnees('introuvable');
       const mouvements = (await tx.objectStore('mouvements').getAll()).filter(x => x.factureId === f.id);

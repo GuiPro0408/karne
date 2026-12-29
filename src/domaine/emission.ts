@@ -7,7 +7,7 @@ export interface AControler {
   lignes: readonly Ligne[];
 }
 
-export type Manque = 'nom' | 'client' | 'lignes' | 'ligne_incomplete' | 'adresse' | 'brn' | 'numero_tva' | 'brn_client' | 'validite';
+export type Manque = 'nom' | 'client' | 'lignes' | 'ligne_incomplete' | 'adresse' | 'brn' | 'numero_tva' | 'brn_client' | 'validite' | 'echeance';
 
 const vide = (texte: string) => texte.trim() === '';
 

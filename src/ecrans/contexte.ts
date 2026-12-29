@@ -10,7 +10,7 @@ import { creerSaisie, type OptionsSaisie } from './saisie';
 export const BASE = 'karne';
 export const BASE_DEMO = 'karne-demo';
 
-export interface Karne extends Instantane { depot: Depot; sauvegardes: Sauvegardes | null; demo: boolean; aujourdhui: Jour; changerLangue: () => void }
+export interface Karne extends Instantane { depot: Depot; sauvegardes: Sauvegardes | null; demo: boolean; aujourdhui: Jour; changerLangue: () => void; /** Attend que l'écran montre les écritures déjà faites. */ aJour: () => Promise<void> }
 export const ContexteKarne = createContext<Karne | null>(null);
 export function useKarne(): Karne {
   const k = useContext(ContexteKarne);
@@ -34,6 +34,7 @@ export function messageErreur(e: unknown, t: Textes): string {
   if (!(e instanceof ErreurDonnees)) return t.echec;
   if (e.code === 'stockage_plein') return t.stockagePlein;
   if (e.code === 'carte') return t.carte;
+  if (e.code === 'mouvement_refuse' && e.refus) return t.factures.refus[e.refus];
   if (e.code === 'incomplet') return e.manques.map(m => t.manques[m]).join(' ');
   return t.erreursDonnees[e.code] ?? t.echec;
 }
@@ -41,11 +42,12 @@ export function messageErreur(e: unknown, t: Textes): string {
 /** Une action à la fois ; un échec s'affiche, il ne se perd pas. Renvoie vrai si elle a réussi. */
 export function useAction() {
   const t = useTextes();
+  const karne = useContext(ContexteKarne);
   const [occupe, setOccupe] = useState(false);
   const [echec, setEchec] = useState<string | null>(null);
   const faire = async (agir: () => Promise<unknown>): Promise<boolean> => {
     setOccupe(true); setEchec(null);
-    try { await agir(); return true; } catch (e) { setEchec(messageErreur(e, t)); return false; } finally { setOccupe(false); }
+    try { await agir(); await karne?.aJour(); return true; } catch (e) { setEchec(messageErreur(e, t)); return false; } finally { setOccupe(false); }
   };
   return { occupe, echec, faire };
 }

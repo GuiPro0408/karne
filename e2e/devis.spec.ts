@@ -28,7 +28,7 @@ test.describe('sur téléphone', () => {
   test('aucun écran ne déborde, même à 320 px, en français aussi', async ({ page }) => {
     await demo(page); await page.setViewportSize({ width: 320, height: 640 });
     for (const langue of ['en', 'fr']) {
-      for (const p of ['quotes', 'quotes/demo-brouillon', 'quotes/demo-envoye', 'clients', 'services', 'business', 'more', 'backup']) { await page.goto(`/#/${p}`); await page.waitForTimeout(120); expect([p, await page.evaluate(() => document.documentElement.scrollWidth)]).toEqual([p, 320]); }
+      for (const p of ['quotes', 'quotes/demo-brouillon', 'quotes/demo-envoye', 'invoices', 'invoices/demo-retard', 'invoices/new/x', 'credits/demo-avoir', 'clients', 'services', 'business', 'more', 'backup']) { await page.goto(`/#/${p}`); await page.waitForTimeout(120); expect([p, await page.evaluate(() => document.documentElement.scrollWidth)]).toEqual([p, 320]); }
       if (langue === 'en') { await page.goto('/#/more'); await page.getByRole('button', { name: 'Français' }).click(); }
     }
   });

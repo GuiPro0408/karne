@@ -46,18 +46,23 @@ function Dossier({ s, e }: { s: Sauvegardes; e: EtatSauvegarde }) {
   );
 }
 
-function Copie({ s, e }: { s: Sauvegardes; e: EtatSauvegarde }) {
-  const t = useTextes(); const c = t.copie;
+/** Préparé d'avance : sur iPhone, le partage ne s'ouvre que juste après l'appui. */
+export function useFichierPret(s: Sauvegardes, signature: string): FichierPret | null {
   const [pret, setPret] = useState<FichierPret | null>(null);
-  const [impossible, setImpossible] = useState(false);
-  const { occupe, echec, faire } = useAction();
-  // Préparé d'avance : sur iPhone, le partage ne s'ouvre que juste après l'appui.
   useEffect(() => {
     let actuel = true;
     setPret(null);
     s.preparer().then(p => { if (actuel) setPret(p); }, () => { if (actuel) setPret(null); });
     return () => { actuel = false; };
-  }, [s, e.signature]);
+  }, [s, signature]);
+  return pret;
+}
+
+function Copie({ s, e }: { s: Sauvegardes; e: EtatSauvegarde }) {
+  const t = useTextes(); const c = t.copie;
+  const pret = useFichierPret(s, e.signature);
+  const [impossible, setImpossible] = useState(false);
+  const { occupe, echec, faire } = useAction();
   const remettre = (moyen: 'partage' | 'telechargement') => faire(async () => { if (pret) setImpossible((await s.remettre(pret, moyen)) === 'impossible'); });
   return (
     <Partie titre={c.titre}>

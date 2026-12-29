@@ -126,7 +126,7 @@ export function DocumentPdf({ m, polices }: { m: ModeleFeuille; polices: Polices
   const derniere = m.lignes.at(-1);
   const separee = derniere ? separer(derniere) : null;
   const dessous = passeDessous(m);
-  const droite = Math.max(polices.gras.largeur(m.titre, 46), polices.gras.largeur(m.numero ?? '', 20), polices.gras.largeur(m.demo ?? '', 13));
+  const droite = Math.max(polices.gras.largeur(m.titre, 46), polices.gras.largeur(m.numero ?? '', 20), polices.gras.largeur(m.mention ?? '', 16), polices.gras.largeur(m.demo ?? '', 13));
   const identite = CORPS - droite - 26;
   return (
     <ContextePolices value={polices}>
@@ -137,6 +137,11 @@ export function DocumentPdf({ m, polices }: { m: ModeleFeuille; polices: Polices
             <View style={{ gap: p(16) }}>
               {titreSouche && <Info nom={titreSouche[0]} valeur={titreSouche[1]} couleur={NUMERO} largeur={LARGEUR.souche} entier />}
               {souche.map(([nom, valeur]) => <Info key={nom} nom={nom} valeur={valeur} largeur={LARGEUR.souche} entier={valeur.startsWith('Rs\u00a0')} />)}
+              {m.tampon && (
+                <View style={{ marginTop: p(20), width: p(120), border: `${p(3)}pt solid ${NUMERO}`, color: NUMERO, paddingVertical: p(5), alignItems: 'center', transform: 'rotate(-6deg)' }}>
+                  <T largeur={108} taille={20} gras entier style={{ lineHeight: 1.2 }}>{m.tampon[0]}</T><T largeur={108} taille={12} entier style={{ lineHeight: 1.2 }}>{m.tampon[1]}</T>
+                </View>
+              )}
             </View>
           </View>
           <Text fixed style={{ ...s.souche, fontWeight: 700, color: NUMERO }} render={({ pageNumber }) => (pageNumber > 1 ? m.reference : '')} />
@@ -149,7 +154,8 @@ export function DocumentPdf({ m, polices }: { m: ModeleFeuille; polices: Polices
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={{ fontWeight: 700, fontSize: p(46), lineHeight: 1, letterSpacing: p(-2.3), marginTop: p(-8), marginRight: p(2.3) }}>{m.titre}</Text>
-              {m.numero && <Text style={{ fontWeight: 700, fontSize: p(20), color: NUMERO, marginTop: p(13) }}>{m.numero}</Text>}
+              {m.mention && <Text style={{ fontWeight: 700, fontSize: p(16), marginTop: p(9) }}>{m.mention}</Text>}
+              {m.numero && <Text style={{ fontWeight: 700, fontSize: p(20), color: NUMERO, marginTop: m.mention ? p(2) : p(13) }}>{m.numero}</Text>}
               {m.demo && <Text style={{ fontWeight: 700, fontSize: p(13), marginTop: p(4) }}>{m.demo}</Text>}
             </View>
           </View>

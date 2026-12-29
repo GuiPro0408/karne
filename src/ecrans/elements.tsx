@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { jourValide, type Jour } from '../domaine/dates';
 import { useTextes } from '../textes';
 
 const BOITE = 'w-full border border-encre bg-white px-3 aria-invalid:border-2 aria-invalid:border-numero';
@@ -23,7 +24,7 @@ function Entourage({ id, nom, aide, erreur, className = '', children }: Aide & {
 }
 const lien = (id: string, { aide, erreur }: Aide) => ({ id, 'aria-invalid': !!erreur, 'aria-describedby': [aide && `${id}-a`, erreur && `${id}-e`].filter(Boolean).join(' ') || undefined });
 
-export function Champ({ nom, aide, erreur, className, ...reste }: InputHTMLAttributes<HTMLInputElement> & Aide) {
+export function Champ({ nom, aide, erreur, className, ...reste }: InputHTMLAttributes<HTMLInputElement> & Aide & { ref?: Ref<HTMLInputElement>; 'data-nombre-faux'?: boolean | undefined }) {
   const id = useId(); const a = { nom, aide, erreur };
   return <Entourage id={id} className={className} {...a}><input className={`h-12 ${BOITE}`} {...lien(id, a)} {...reste} /></Entourage>;
 }
@@ -39,16 +40,39 @@ export const Case = ({ nom, ...reste }: InputHTMLAttributes<HTMLInputElement> & 
   <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-aplat" {...reste} />{nom}</label>
 );
 
-/** Clavier numérique ; garde le texte tapé tel quel et ne transmet que les valeurs comprises. */
+/**
+ * Clavier numérique ; garde le texte tapé tel quel et ne transmet que les valeurs comprises.
+ * Tant que le texte n'est pas compris, le navigateur refuse d'envoyer le formulaire : sinon la valeur précédente partirait à sa place.
+ */
 export function Nombre({ nom, valeur, lire, ecrire, change, className, ...reste }: { nom: string; valeur: number; lire: (t: string) => number | null; ecrire: (n: number) => string; change: (n: number) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
   const t = useTextes();
   const [texte, setTexte] = useState<string | null>(null);
+  const champ = useRef<HTMLInputElement>(null);
   const invalide = texte !== null && lire(texte) === null;
+  // Le texte change de forme en prenant le focus : la sélection se fait après, et avant la première touche.
+  const aSelectionner = useRef(false);
+  useLayoutEffect(() => { if (aSelectionner.current) { aSelectionner.current = false; champ.current?.select(); } }, [texte]);
+  useEffect(() => { champ.current?.setCustomValidity(invalide ? t.nombre : ''); }, [invalide, t]);
   return (
-    <Champ nom={nom} className={className} inputMode="decimal" autoComplete="off" enterKeyHint="done" value={texte ?? ecrire(valeur)} erreur={invalide ? t.nombre : null} style={{ textAlign: 'right' }}
-      onFocus={e => { if (texte === null) setTexte(ecrire(valeur).replace(/[,\u202f]/g, '')); const champ = e.target; requestAnimationFrame(() => champ.select()); }}
+    <Champ ref={champ} data-nombre-faux={invalide || undefined} nom={nom} className={className} inputMode="decimal" autoComplete="off" enterKeyHint="done" value={texte ?? ecrire(valeur)} erreur={invalide ? t.nombre : null} style={{ textAlign: 'right' }}
+      onFocus={e => { if (texte === null) { aSelectionner.current = true; setTexte(ecrire(valeur).replace(/[,\u202f]/g, '')); } else e.target.select(); }}
       onChange={e => { setTexte(e.target.value); const n = lire(e.target.value); if (n !== null) change(n); }}
       onBlur={() => { if (!invalide) setTexte(null); }} {...reste} />
+  );
+}
+
+/** Une date se tape segment par segment : l'année passe par 0002 avant 2026. Le texte reste tel quel, seule une vraie date est transmise. */
+export function ChampJour({ nom, valeur, change, max = '9999-12-31' }: { nom: string; valeur: Jour; change: (j: Jour) => void; max?: Jour }) {
+  const t = useTextes();
+  const champ = useRef<HTMLInputElement>(null);
+  const [texte, setTexte] = useState<string | null>(null);
+  const [quitte, setQuitte] = useState(false);
+  const invalide = texte !== null && !jourValide(texte);
+  useEffect(() => { champ.current?.setCustomValidity(invalide ? t.jour : ''); }, [invalide, t]);
+  return (
+    <Champ ref={champ} data-nombre-faux={invalide || undefined} nom={nom} type="date" max={max} value={texte ?? valeur} erreur={invalide && quitte ? t.jour : null}
+      onChange={e => { setTexte(e.target.value); if (jourValide(e.target.value)) change(e.target.value); }}
+      onFocus={() => setQuitte(false)} onBlur={() => { setQuitte(true); if (!invalide) setTexte(null); }} />
   );
 }
 

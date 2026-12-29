@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { nouveauDevis } from '../domaine/devis';
+import { nouvelleFacture } from '../domaine/factures';
 import { CLIENT_EXEMPLE, ENTREPRISE_EXEMPLE } from '../domaine/exemple-donnees';
 import type { Devis } from '../domaine/modele';
 import { ouvrirDepot, type Depot } from './depot';
@@ -39,4 +40,7 @@ test('l’entreprise aussi ; un contenu illisible est oublié sans bruit ; oubli
 test('l’entreprise revient même si son nouveau logo n’a pas eu le temps d’être enregistré', async () => {
   noterReprise(s, 'karne', 'entreprise', '', { ...E, nom: 'Nouveau', logo: 'perdu' }, JSON.stringify(E)); await rejouerReprises(s, 'karne', depot);
   expect((await depot.lire()).donnees.entreprise).toEqual({ ...E, nom: 'Nouveau' });
+});
+test('une facture en brouillon revient aussi', async () => {
+  const f = nouvelleFacture('f1', E, '2027-01-04'); noterReprise(s, 'karne', 'factures', 'f1', { ...f, note: 'fin' }, null); await rejouerReprises(s, 'karne', depot); expect((await depot.lire()).donnees.factures.map(x => x.note)).toEqual(['fin']);
 });

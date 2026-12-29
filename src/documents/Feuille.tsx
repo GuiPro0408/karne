@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { decrireFeuille, type ContenuFeuille } from './modele';
 
 const Info = ({ nom, valeur }: { nom: string; valeur: string }) => <div className="min-w-0"><span className="block text-[12px]">{nom}</span><b className="block leading-snug break-words">{valeur}</b></div>;
@@ -13,6 +13,7 @@ export function Feuille(contenu: ContenuFeuille) {
       <div className="flex flex-col gap-4 border-r-2 border-dotted border-encre pt-11 pr-3.5 pb-10 pl-[22px]">
         <div><span className="block text-[12px]">{titreSouche}</span><b className="text-numero">{reference}</b></div>
         {souche.map(([nom, valeur]) => <Info key={nom} nom={nom} valeur={valeur} />)}
+        {m.tampon && <div data-tampon className="mt-5 -rotate-6 border-[3px] border-numero px-1 py-1.5 text-center leading-tight text-numero"><b className="block text-[20px]">{m.tampon[0]}</b><span className="text-[11px] whitespace-nowrap">{m.tampon[1]}</span></div>}
       </div>
       <div className="flex min-w-0 flex-col pt-11 pr-11 pb-8 pl-[34px]">
         <header className="flex justify-between gap-6">
@@ -23,6 +24,7 @@ export function Feuille(contenu: ContenuFeuille) {
           </div>
           <div className="shrink-0 text-right">
             <b className="block text-[46px] leading-[0.85] tracking-[-0.05em]">{m.titre}</b>
+            {m.mention && <b className="mt-3 block text-base">{m.mention}</b>}
             {m.numero && <b className="mt-3 block text-xl text-numero">{m.numero}</b>}
             {m.demo && <b className="mt-2 block text-[13px]">{m.demo}</b>}
           </div>
@@ -65,11 +67,12 @@ export function Feuille(contenu: ContenuFeuille) {
   );
 }
 
-/** Réduit la feuille à la largeur disponible, sans jamais l'agrandir. */
-export function Apercu({ children }: { children: ReactNode }) {
+/** Réduit la feuille à la largeur disponible, sans jamais l'agrandir. `libre` : ce qui bouge peut en dépasser. */
+export function Apercu({ children, libre = false }: { children: ReactNode; libre?: boolean }) {
   const cadre = useRef<HTMLDivElement>(null); const feuille = useRef<HTMLDivElement>(null);
   const [{ echelle, hauteur }, setTaille] = useState({ echelle: 1, hauteur: 1123 });
-  useEffect(() => {
+  // Avant le premier affichage : une feuille en taille réelle, même un instant, dérègle le défilement d'un téléphone.
+  useLayoutEffect(() => {
     const mesurer = () => { if (cadre.current && feuille.current) setTaille({ echelle: Math.min(1, cadre.current.clientWidth / 794), hauteur: feuille.current.offsetHeight }); };
     const o = new ResizeObserver(mesurer);
     if (cadre.current) o.observe(cadre.current);
@@ -77,5 +80,5 @@ export function Apercu({ children }: { children: ReactNode }) {
     mesurer();
     return () => o.disconnect();
   }, []);
-  return <div ref={cadre} className="mx-auto w-full max-w-[794px] overflow-hidden" style={{ height: hauteur * echelle }}><div ref={feuille} className="w-[794px] origin-top-left" style={{ transform: `scale(${echelle})` }}>{children}</div></div>;
+  return <div ref={cadre} className={`mx-auto w-full max-w-[794px] ${libre ? '' : 'overflow-hidden'}`} style={{ height: hauteur * echelle }}><div ref={feuille} className="w-[794px] origin-top-left" style={{ transform: `scale(${echelle})` }}>{children}</div></div>;
 }

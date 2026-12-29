@@ -14,7 +14,7 @@ let police: { normal: Police; gras: Police };
 beforeAll(() => { police = { normal: lirePolice(octets('Regular')), gras: lirePolice(octets('Bold')) }; });
 
 const contenu = (plus: Partial<ContenuFeuille> = {}): ContenuFeuille => {
-  const c = { langue: 'en' as const, numero: 'D-2026-001', jour: '2026-12-29', validite: '2027-01-28', entreprise: ENTREPRISE_EXEMPLE, client: CLIENT_EXEMPLE, lignes: LIGNES_EXEMPLE, remise: { type: 'pourcentage' as const, valeur: 500 }, acompte: { type: 'pourcentage' as const, valeur: 3000 }, note: '', logo: null, demo: false, ...plus };
+  const c = { type: 'devis' as const, langue: 'en' as const, numero: 'D-2026-001', jour: '2026-12-29', limite: '2027-01-28' as string | null, origine: null as string | null, entreprise: ENTREPRISE_EXEMPLE, client: CLIENT_EXEMPLE, lignes: LIGNES_EXEMPLE, remise: { type: 'pourcentage' as const, valeur: 500 }, acompte: { type: 'pourcentage' as const, valeur: 3000 }, note: '', logo: null, demo: false, ...plus };
   return { ...c, totaux: calculerTotaux({ lignes: c.lignes, remise: c.remise, tva: c.entreprise.tva }) };
 };
 const lignes = (n: number): Ligne[] => Array.from({ length: n }, (_, i) => ({ designation: `Item ${i + 1}`, quantite: 1000 * (i + 1), unite: 'pcs', prixUnitaire: 11111 + i * 7777, soumiseTva: true }));
@@ -63,6 +63,17 @@ describe('contenu', () => {
     expect((await lire(contenu({ langue, entreprise: { ...ENTREPRISE_EXEMPLE, tva: null } }))).texte).not.toMatch(/VAT|TVA/);
   });
   test('démonstration signalée', async () => expect((await lire(contenu({ demo: true }))).texte).toContain('DEMONSTRATION'));
+});
+
+describe('facture et avoir', () => {
+  test('facture : « VAT INVOICE », échéance et tampon, dans la feuille', async () => {
+    const { pages, texte, infos } = await lire(contenu({ type: 'facture', langue: 'fr', numero: 'F-2027-001', origine: 'D-2026-001' }));
+    for (const t of ['Facture', 'VAT INVOICE', 'N° F-2027-001', 'Échéance', 'Accepté', 'devis D-2026-001']) expect(texte).toContain(t); expect(infos.Title).toBe('Facture F-2027-001');
+    const tampon = pages[0]!.find(m => m.t === 'Accepté')!; expect(tampon.y).toBeLessThan(Math.min(...pages[0]!.filter(m => m.x < 118 && m !== tampon && !m.t.startsWith('devis D')).map(m => m.y))); expect(tampon.x).toBeLessThan(118); expect(tampon.droite).toBeLessThan(118);
+  });
+  test('facture d’un non-assujetti : pas un mot de TVA', async () => expect((await lire(contenu({ type: 'facture', entreprise: { ...ENTREPRISE_EXEMPLE, tva: null } }))).texte).not.toMatch(/VAT|TVA/));
+  test('avoir', async () => { const { texte } = await lire(contenu({ type: 'avoir', numero: 'A-2027-001', limite: null, origine: 'F-2027-001', acompte: { type: 'aucune' } })); for (const t of ['Credit note', 'Corrects invoice', 'F-2027-001', 'Total credited Rs']) expect(texte).toContain(t); });
+  test('sur plusieurs pages, le tampon n’est que sur la première', async () => { const { pages } = await lire(contenu({ type: 'facture', origine: 'D-2026-001', lignes: lignes(40) })); expect(pages.map(p => p.some(m => m.t === 'Accepted'))).toEqual([true, ...pages.slice(1).map(() => false)]); });
 });
 
 describe('chiffres', () => {

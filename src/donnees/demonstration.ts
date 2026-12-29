@@ -2,6 +2,7 @@ import type { Langue } from '../domaine/argent';
 import type { Ligne } from '../domaine/calculs';
 import { ajouterJours, type Jour } from '../domaine/dates';
 import { nouveauDevis } from '../domaine/devis';
+import { factureDepuisDevis, nouvelleFacture } from '../domaine/factures';
 import type { Client, Entreprise } from '../domaine/modele';
 import type { Depot } from './depot';
 
@@ -30,9 +31,25 @@ export async function remplirDemonstration(depot: Depot, langue: Langue, aujourd
     if (jour) await depot.emettre('devis', id, jour);
   };
   const acompte = { type: 'pourcentage', valeur: 3000 } as const;
+  const jour = (n: number) => ajouterJours(aujourdhui, n);
+  const payer = (id: string, factureId: string, montant: number, quand: Jour) => depot.ajouterMouvement({ id, sens: 'paiement', montant, factureId, jour: quand, moyen: 'virement', note: '' }, aujourdhui);
+  // Un devis accepté, dont la facture est en retard après l'acompte.
+  await devis('demo-accepte', '0004', [{ ...porte, quantite: 2000 }, l('Door handles', 'Poignées de porte', 2000, PIECE, 145000)], jour(-60), { acompte });
+  const accepte = (await depot.lire()).donnees.devis.find(d => d.id === 'demo-accepte')!;
+  await depot.accepterDevis('demo-accepte', factureDepuisDevis(accepte, 'demo-retard', entreprise, jour(-58)), jour(-58), null);
+  await depot.emettre('factures', 'demo-retard', jour(-58));
+  await payer('demo-p1', 'demo-retard', 962_550, jour(-57));
   await devis('demo-expire', '0004', [{ ...porte, quantite: 2000 }], ajouterJours(aujourdhui, -45), { acompte });
+  // Une facture directe, payée.
+  await depot.enregistrerBrouillon('factures', { ...nouvelleFacture('demo-payee', entreprise, jour(-30)), clientId: '0003', lignes: [l('Shelving', 'Étagères sur mesure', 4000, M, 310000)] });
+  await depot.emettre('factures', 'demo-payee', jour(-30));
+  await payer('demo-p2', 'demo-payee', 1_426_000, jour(-12));
   await devis('demo-refuse', '0003', [l('Dining tables', 'Tables de salle', 8000, PIECE, 920000)], ajouterJours(aujourdhui, -20));
   await depot.refuserDevis('demo-refuse', aujourdhui);
+  // Une facture émise, corrigée en partie par un avoir.
+  await depot.enregistrerBrouillon('factures', { ...nouvelleFacture('demo-emise', entreprise, jour(-8)), clientId: '0002', lignes: cuisine.slice(1, 3) });
+  await depot.emettre('factures', 'demo-emise', jour(-8));
+  await depot.creerAvoir({ id: 'demo-avoir', factureId: 'demo-emise', quantites: [0, 2000], motif: fr ? 'Deux charnières en trop' : 'Two hinges too many', emission: null }, jour(-7), 42_665);
   await devis('demo-envoye', '0002', cuisine, ajouterJours(aujourdhui, -6), { acompte, remise: { type: 'pourcentage', valeur: 500 }, note: fr ? 'Travaux prévus dix jours après accord.' : 'Work starts ten days after approval.' });
   await devis('demo-brouillon', '0003', [{ ...porte, quantite: 3000 }], null);
 }

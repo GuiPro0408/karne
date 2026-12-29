@@ -170,6 +170,73 @@ describe('devis', () => {
   test('un devis expiré se refuse aussi', async () => { await depot.emettre('devis', 'd1', JOUR); await depot.refuserDevis('d1', '2028-01-01'); expect((await lire()).devis[0]!.etat).toBe('refuse'); });
 });
 
+describe('devis accepté → facture', () => {
+  const V = { document: devis('d1'), total: 4863373 };
+  beforeEach(async () => { await depot.enregistrerBrouillon('devis', devis('d1')); await depot.emettre('devis', 'd1', JOUR); });
+  const deDevis = (id: string, plus: Partial<Facture> = {}) => facture(id, { devisId: 'd1', ...plus });
+  test('émettre : devis accepté et facture numérotée ensemble', async () => {
+    const vu = { document: deDevis('f1'), total: V.total };
+    expect(await depot.accepterDevis('d1', deDevis('f1'), JOUR, vu)).toBe('F-2027-001');
+    const d = await lire(); expect([d.devis[0]!.etat, d.factures[0]!.emission?.numero, d.factures[0]!.devisId]).toEqual(['accepte', 'F-2027-001', 'd1']); controlerDonnees(d);
+  });
+  test('garder en brouillon : devis accepté, facture sans numéro', async () => {
+    expect(await depot.accepterDevis('d1', deDevis('f1'), JOUR, null)).toBeNull();
+    const d = await lire(); expect([d.devis[0]!.etat, d.factures[0]!.emission, d.compteurs['F-2027']]).toEqual(['accepte', null, undefined]);
+  });
+  test('une émission impossible ne laisse pas le devis accepté sans facture', async () => {
+    await depot.enregistrerEntreprise({ ...ENTREPRISE_EXEMPLE, logo: null, brn: '' });
+    expect(await code(depot.accepterDevis('d1', deDevis('f1'), JOUR, { document: deDevis('f1'), total: V.total }))).toBe('incomplet');
+    const d = await lire(); expect([d.devis[0]!.etat, d.factures]).toEqual(['envoye', []]);
+  });
+  test('deux onglets acceptent en même temps : une seule facture', async () => {
+    const autre = await ouvrir(); const vu = (id: string) => ({ document: deDevis(id), total: V.total });
+    const r = await Promise.all([code(depot.accepterDevis('d1', deDevis('f1'), JOUR, vu('f1'))), code(autre.accepterDevis('d1', deDevis('f2'), JOUR, vu('f2')))]);
+    expect(r.sort()).toEqual(['action_impossible', null].sort()); expect((await lire()).factures).toHaveLength(1);
+  });
+  test('facture en brouillon supprimée : le devis reste accepté et peut être refacturé', async () => {
+    await depot.accepterDevis('d1', deDevis('f1'), JOUR, null); expect(await code(depot.accepterDevis('d1', deDevis('f2'), JOUR, null))).toBe('action_impossible');
+    await depot.supprimerBrouillon('factures', 'f1'); await depot.accepterDevis('d1', deDevis('f2'), JOUR, null); expect((await lire()).factures.map(f => f.id)).toEqual(['f2']);
+  });
+  test('facture annulée par avoir : une nouvelle est possible, pas deux', async () => {
+    await depot.accepterDevis('d1', deDevis('f1'), JOUR, { document: deDevis('f1'), total: V.total }); await depot.creerAvoir(avoir('a1', LIGNES_EXEMPLE.map(l => l.quantite)), JOUR, V.total);
+    await depot.accepterDevis('d1', deDevis('f2'), JOUR, null); await depot.emettre('factures', 'f2', JOUR);
+    expect(await code(depot.accepterDevis('d1', deDevis('f3'), JOUR, null))).toBe('action_impossible'); controlerDonnees(await lire());
+  });
+  test('une facture à zéro, corrigée en entier, libère aussi son devis', async () => {
+    const offert = { remise: { type: 'pourcentage', valeur: 10000 } as const }; await depot.enregistrerBrouillon('devis', devis('d5', offert)); await depot.emettre('devis', 'd5', JOUR); const f = facture('f5', { devisId: 'd5', ...offert });
+    await depot.accepterDevis('d5', f, JOUR, { document: f, total: 0 }); await depot.creerAvoir(avoir('a5', LIGNES_EXEMPLE.map(l => l.quantite), 'f5'), JOUR, 0);
+    expect(await depot.accepterDevis('d5', facture('f6', { devisId: 'd5' }), JOUR, null)).toBeNull();
+  });
+  test('un devis refusé ou expiré s’accepte encore ; un devis remplacé, non', async () => {
+    await depot.refuserDevis('d1', JOUR); await depot.accepterDevis('d1', deDevis('f1'), JOUR, null); expect((await lire()).devis[0]!.etat).toBe('accepte');
+    await depot.enregistrerBrouillon('devis', devis('d2')); await depot.emettre('devis', 'd2', JOUR); await depot.enregistrerBrouillon('devis', devis('d3', { remplace: 'd2' })); await depot.emettre('devis', 'd3', JOUR);
+    expect(await code(depot.accepterDevis('d2', facture('f9', { devisId: 'd2' }), JOUR, null))).toBe('action_impossible');
+  });
+  test('un autre brouillon ne peut pas devenir la deuxième facture d’un devis', async () => {
+    await depot.enregistrerBrouillon('factures', deDevis('pirate')); await depot.supprimerBrouillon('factures', 'pirate');
+    await depot.accepterDevis('d1', deDevis('f1'), JOUR, { document: deDevis('f1'), total: V.total }); await depot.enregistrerBrouillon('factures', deDevis('f2'));
+    expect(await code(depot.emettre('factures', 'f2', JOUR))).toBe('action_impossible');
+  });
+});
+
+describe('avoir créé d’un coup', () => {
+  beforeEach(async () => { await depot.enregistrerBrouillon('factures', facture('f1')); await depot.emettre('factures', 'f1', JOUR); });
+  test('numéroté, ou rien', async () => {
+    expect(await depot.creerAvoir(avoir('a1', [0, 0, 2000, 0]), JOUR, 40532)).toBe('A-2027-001');
+    expect(await code(depot.creerAvoir(avoir('a2', [0, 0, 2000, 0]), JOUR, 1))).toBe('action_impossible'); expect(await code(depot.creerAvoir(avoir('a2', [0, 0, 11000, 0]), JOUR, 1))).toBe('avoir_trop_grand');
+    const d = await lire(); expect([d.avoirs.length, d.compteurs['A-2027']]).toEqual([1, 1]); controlerDonnees(d);
+  });
+});
+
+test('une facture à l’échéance passée ne s’émet pas', async () => {
+  await depot.enregistrerBrouillon('factures', facture('f1')); await expect(depot.emettre('factures', 'f1', '2027-02-04')).rejects.toMatchObject({ code: 'incomplet', manques: ['echeance'] });
+});
+test('un paiement ne se date pas de demain', async () => {
+  await depot.enregistrerBrouillon('factures', facture('f1')); await depot.emettre('factures', 'f1', JOUR);
+  const p = (jour: string) => depot.ajouterMouvement({ id: jour, sens: 'paiement', montant: 100, factureId: 'f1', jour, moyen: 'virement', note: '' }, JOUR);
+  expect(await code(p('2027-01-05'))).toBe('date_future'); await p(JOUR); await p('2026-12-30');
+});
+
 describe('jamais de numéro de carte', () => {
   const carte = 'x 4111 1111 1111 1111';
   test.each<[string, (d: Depot) => Promise<unknown>]>([

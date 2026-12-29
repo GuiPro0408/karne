@@ -1,4 +1,5 @@
 import type { Manque } from '../domaine/emission';
+import type { RefusMouvement } from '../domaine/paiements';
 import type { CodeSauvegarde } from '../domaine/sauvegarde';
 import type { CodeDonnees } from '../donnees/depot';
 import type { ErreurEcriture } from '../donnees/sauvegardes';
@@ -22,8 +23,9 @@ export const en = {
   garde: 'Kept in this browser.',
   carte: 'This looks like a bank card number. Karne does not keep card numbers: remove it to continue.',
   nombre: 'Not a number Karne understands. The last value is kept.',
+  jour: 'Enter a full date.',
   tropGrand: 'This total is too large for Karne.',
-  nav: { menu: 'Main menu', devis: 'Quotes', clients: 'Clients', prestations: 'Services', plus: 'More', entreprise: 'My business', sauvegarde: 'Backup' },
+  nav: { menu: 'Main menu', devis: 'Quotes', factures: 'Invoices', clients: 'Clients', prestations: 'Services', plus: 'More', entreprise: 'My business', sauvegarde: 'Backup' },
   bandeau: { aucune: 'No backup yet', derniere: (quand: string) => `Backup: ${quand}`, depuis: (nombre: number) => (nombre === 0 ? 'no change since' : `${n(nombre, 'change')} since`), attention: 'Backup needs you' },
   demo: { bandeau: 'Demo. Every name and number here is made up.', quitter: 'Erase the demo and start', sauvegarde: 'The demo is not backed up. Erase it to start with your own business.' },
 
@@ -57,8 +59,8 @@ export const en = {
     confirmer: 'Send this quote?', figer: 'It gets its number and can no longer be changed. You can still make a new version. The PDF to share comes next.', prochain: 'Next number', date: 'Issue date',
     dateAnterieure: 'This date is earlier than your last document. Check the date of this device.', dateLointaine: 'This date is more than 60 days after your last document. Check the date of this device.', dateBonne: 'The date is right',
     numeroter: 'Give it its number',
-    emis: (jour: string) => `Sent on ${jour}`, nouvelleVersion: 'Make a new version', reprendre: 'Continue the new version', refuser: 'Mark as refused', refuserSur: 'Mark this quote as refused?', facture: 'Turning an accepted quote into an invoice comes in step 5.',
-    remplacePar: 'Replaced by', remplace: 'Replaces',
+    emis: (jour: string) => `Sent on ${jour}`, nouvelleVersion: 'Make a new version', reprendre: 'Continue the new version', refuser: 'Mark as refused', refuserSur: 'Mark this quote as refused?',
+    remplacePar: 'Replaced by', remplace: 'Replaces', accepter: 'Accepted: make the invoice', refaire: 'Make the invoice', sesFactures: 'Invoice',
   },
   pdf: {
     prepare: 'Preparing the PDF…', partager: 'Share the PDF', telecharger: 'Download the PDF', reessayer: 'Try again',
@@ -68,13 +70,28 @@ export const en = {
     absents: (liste: string) => `The PDF leaves out characters it cannot print: ${liste}`,
   },
   manques: {
-    nom: 'Your business name is missing.', client: 'Choose a client.', lignes: 'Add at least one line.', ligne_incomplete: 'A line has no name or no quantity.', validite: 'The “valid until” date has passed.',
+    nom: 'Your business name is missing.', client: 'Choose a client.', lignes: 'Add at least one line.', ligne_incomplete: 'A line has no name or no quantity.', validite: 'The “valid until” date has passed.', echeance: 'The due date has passed.',
     adresse: 'Your address is missing.', brn: 'Your BRN is missing.', numero_tva: 'Your VAT number is missing.', brn_client: 'The client’s BRN is missing.',
   } as Record<Manque, string>,
   erreursDonnees: {
     document_emis: 'This document has already been sent. It cannot be changed.', ancien_devis_ferme: 'The earlier version has been accepted or replaced, so this one cannot be sent.', lien_absent: 'The client was removed in another tab. Choose another one.',
-    montant_trop_grand: 'This total is too large for Karne.', introuvable: 'This item no longer exists.', action_impossible: 'This quote has changed in another tab. Look at it again.', numerotation_commencee: 'This numbering has already started.',
+    montant_trop_grand: 'This total is too large for Karne.', introuvable: 'This item no longer exists.', action_impossible: 'This has changed in another tab. Look at it again.', date_future: 'A payment cannot be dated in the future.', avoir_trop_grand: 'This credit note corrects more than what is left on the invoice.', mouvement_refuse: 'This payment does not match what is left on the invoice.', numerotation_commencee: 'This numbering has already started.',
   } as Partial<Record<CodeDonnees, string>>,
+
+  factures: {
+    titre: 'Invoices', nouvelle: 'New invoice', aucune: 'No invoice yet. Accept a quote to make one, or start a new invoice.', aucuneTrouvee: 'No invoice matches.', retour: 'All invoices', introuvable: 'This invoice is not in this browser.',
+    etats: { brouillon: 'Draft', emise: 'Issued', payee_en_partie: 'Partly paid', payee: 'Paid', en_retard: 'Overdue', annulee: 'Cancelled', avoir: 'Credit note' },
+    echeance: 'Due date', due: (jour: string) => `Due ${jour}`, resteListe: (montant: string) => `${montant} left`,
+    emettre: 'Issue', confirmer: 'Issue this invoice?', emettreOui: 'Issue the invoice', garder: 'Keep as a draft', figer: 'An issued invoice can no longer be changed or deleted. A mistake is corrected with a credit note.',
+    tvaDue: 'VAT becomes due on the whole amount now, even before your client pays.', avertissements: 'Your documents should also show:', duDevis: (numero: string) => `From quote ${numero}`,
+    dejaExpire: 'This quote has expired. You can still accept it.', dejaRefuse: 'This quote was marked as refused. You can still accept it.', ecart: (devis: string, facture: string) => `The accepted quote was Rs ${devis}. This invoice is Rs ${facture}: the lines or your VAT settings have changed since.`,
+    emise: (jour: string) => `Issued on ${jour}`, total: 'Total', paye: 'Paid', corrige: 'Credited', reste: 'Left to pay', aRembourser: 'To refund to the client',
+    paiements: 'Payments', payer: 'Record a payment', rembourser: 'Record a refund', montant: 'Amount (Rs)', date: 'Date', moyen: 'Method', moyens: { especes: 'Cash', virement: 'Bank transfer', cheque: 'Cheque', mobile: 'Mobile payment', autre: 'Other' }, note: 'Note, for you only',
+    toutLeReste: 'All that is left', acompte: 'The deposit', enregistrer: 'Record', refund: 'Refund', annule: 'Cancelled', annuler: 'Cancel this payment', annulerSur: 'Cancel this payment? It stays in the list, crossed out.', garderPaiement: 'Keep it',
+    refus: { montant_invalide: 'Enter an amount above zero.', depasse_le_reste: 'This is more than what is left to pay.', rien_a_rembourser: 'This is more than what you owe the client.', cible_invalide: 'This payment no longer exists.', deja_annule: 'This payment is already cancelled.', deja_rembourse: 'This money has already been refunded. Cancel the refund first.', identifiant_deja_utilise: 'This payment is already recorded.' } as Record<RefusMouvement, string>,
+    avoirs: 'Credit notes', corriger: 'Correct with a credit note', avoirTitre: 'Credit note', avoirAide: 'Choose what to take off the invoice. The discount and VAT follow the invoice.', avoirAideSansTva: 'Choose what to take off the invoice. The discount follows the invoice.', tout: 'Everything', restant: (quantite: string) => `out of ${quantite}`, motif: 'Reason, printed on the credit note', totalAvoir: 'Total credited', avoirFiger: 'A credit note gets its number and can no longer be changed.', creer: 'Issue the credit note', rienACorriger: 'Enter at least one quantity.', facture: 'Corrects invoice', retourFacture: 'Back to the invoice', avoirIntrouvable: 'This credit note is not in this browser.',
+    sauver: 'Put your backup somewhere safe', sauverTexte: 'This invoice exists only in this browser until you do.', plusTard: 'Later',
+  },
 
   clients: {
     titre: 'Clients', nouveau: 'New client', modifier: 'Edit client', aucun: 'No client yet.', archives: 'Show archived clients', archive: 'Archived',

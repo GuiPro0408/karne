@@ -16,7 +16,7 @@ test('le PDF téléchargé dit la même chose que l’écran, et le moteur ne se
   const js: string[] = []; const dehors: string[] = []; page.on('request', r => { if (r.url().endsWith('.js')) js.push(r.url()); if (!/^(http:\/\/localhost:5191|data:|blob:)/.test(r.url())) dehors.push(r.url()); });
   await demo(page, 'quotes'); const avant = js.length; await page.goto('/#/quotes/demo-envoye');
   const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the PDF' }).click()]);
-  expect(js.length).toBeGreaterThan(avant); expect(dehors).toEqual([]); expect(d.suggestedFilename()).toMatch(/^D-\d{4}-003-pension-lakaz-lapli\.pdf$/);
+  expect(js.length).toBeGreaterThan(avant); expect(dehors).toEqual([]); expect(d.suggestedFilename()).toMatch(/^D-\d{4}-\d{3}-pension-lakaz-lapli\.pdf$/);
   const { pages, texte } = await lire(await d.path()); expect(pages).toBe(1);
   for (const cellule of await page.getByRole('article').getByRole('cell').allInnerTexts()) expect(texte).toContain(cellule.replace(/\s+/g, ' ').trim());
   for (const t of ['48,633.73', '6,343.53', 'DEMONSTRATION', 'Work starts ten days after approval.']) expect(texte).toContain(t);

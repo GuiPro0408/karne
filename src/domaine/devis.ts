@@ -16,4 +16,4 @@ export const nouvelleVersion = (ancien: Devis, id: string, entreprise: Entrepris
   ...structuredClone(ancien), id, emission: null, etat: 'brouillon', validite: ajouterJours(aujourdhui, entreprise.validiteJours), remplace: ancien.id, remplacePar: null,
 });
 
-export const estVide = (d: Devis): boolean => d.clientId === null && d.lignes.length === 0 && d.note === '';
+export const estVide = (d: Pick<Devis, 'clientId' | 'lignes' | 'note'>): boolean => d.clientId === null && d.lignes.length === 0 && d.note === '';

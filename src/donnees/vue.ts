@@ -12,6 +12,8 @@ export async function creerVue(depot: Depot) {
   const cesser = depot.observer(() => { file = file.catch(() => undefined).then(relire); });
   return {
     lire: () => instantane,
+    /** Quand toutes les écritures déjà faites se voient à l'écran. */
+    aJour: () => file.catch(() => undefined),
     observer(f: () => void) { observateurs.add(f); return () => { observateurs.delete(f); }; },
     arreter() { cesser(); observateurs.clear(); },
   };

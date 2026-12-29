@@ -2,16 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { formaterMontant, formaterPourcentage, formaterQuantite, lireMontant, lirePourcentage, lireQuantite, type Langue } from '../domaine/argent';
 import { contientCarte, ressembleACarte, sansCarte } from '../domaine/carte';
 import { calculerSiPossible, montantLigne, type Ligne, type Part } from '../domaine/calculs';
-import { jourValide } from '../domaine/dates';
 import { entrepriseDeDepart, estVide, nouveauDevis } from '../domaine/devis';
-import type { Devis, Prestation } from '../domaine/modele';
+import { nouvelleFacture } from '../domaine/factures';
+import type { Devis, Facture, Prestation } from '../domaine/modele';
 import { ErreurDonnees } from '../donnees/depot';
 import { Apercu, Feuille } from '../documents/Feuille';
 import { useTextes } from '../textes';
 import { FicheClient } from './Clients';
 import { useAction, useKarne, useSaisie } from './contexte';
-import { Alerte, Bouton, Boutons, Case, Champ, Choix, Dialogue, Lien, Nombre, Zone } from './elements';
-import { EnvoyerDevis } from './EnvoyerDevis';
+import { Alerte, Bouton, Boutons, Case, Champ, ChampJour, Choix, Dialogue, Lien, Nombre, Zone } from './elements';
+import { noterArrivee, oublierArrivee } from './arrivee';
+import { Emettre } from './Emettre';
 import { Unites } from './Prestations';
 import { aller } from './route';
 
@@ -84,14 +85,23 @@ function MesPrestations({ ajouter }: { ajouter: (p: Prestation) => void }) {
   );
 }
 
-export function SaisieDevis({ id, stocke }: { id: string; stocke: Devis | null }) {
-  const t = useTextes(); const d = t.devis;
+type Document = Devis | Facture;
+
+/** Un brouillon de devis ou de facture : même geste, même écran. Seules changent la date et l'émission. */
+export function Saisie({ type, id, stocke }: { type: 'devis' | 'factures'; id: string; stocke: Document | null }) {
+  const t = useTextes(); const d = t.devis; const f = t.factures;
   const { depot, donnees, aujourdhui, demo } = useKarne();
   const entreprise = donnees.entreprise ?? entrepriseDeDepart('', t.langue);
-  const { valeur: v, changer, enregistrer, echec } = useSaisie<Devis>({
-    type: 'devis', id, stocke, depart: () => nouveauDevis(id, entreprise, aujourdhui), ecrire: x => depot.enregistrerBrouillon('devis', x),
+  const estDevis = type === 'devis';
+  const liste = estDevis ? 'quotes' : 'invoices';
+  const { valeur: v, changer, enregistrer, echec } = useSaisie<Document>({
+    type, id, stocke, depart: () => (estDevis ? nouveauDevis(id, entreprise, aujourdhui) : nouvelleFacture(id, entreprise, aujourdhui)),
+    ecrire: x => ('etat' in x ? depot.enregistrerBrouillon('devis', x) : depot.enregistrerBrouillon('factures', x)),
     nettoyer: (x, nouveau) => { const propre = contientCarte(x) ? sansCarte(x) : x; return nouveau && estVide(propre) ? null : propre; },
   });
+  const limite = 'etat' in v ? v.validite : v.echeance;
+  const devisAccepte = 'etat' in v ? undefined : donnees.devis.find(x => x.id === v.devisId)?.emission;
+  const origine = devisAccepte?.numero ?? null;
   const [ouverte, setOuverte] = useState<{ i: number; surQuantite: boolean } | null>(null);
   const [apercu, setApercu] = useState(false);
   const [fenetre, setFenetre] = useState<'client' | 'envoi' | 'suppression' | null>(null);
@@ -101,21 +111,23 @@ export function SaisieDevis({ id, stocke }: { id: string; stocke: Devis | null }
 
   // Supprimé dans un autre onglet : rien à faire ici, et surtout pas le recréer.
   const vu = useRef(false);
-  useEffect(() => { if (stocke) vu.current = true; else if (vu.current && !effacee.current) aller('quotes', { remplacer: true }); }, [stocke]);
+  useEffect(() => { if (stocke) vu.current = true; else if (vu.current && !effacee.current) aller(liste, { remplacer: true }); }, [stocke, liste]);
 
   const rs = (n: number) => formaterMontant(n, t.langue);
   const totaux = calculerSiPossible({ lignes: v.lignes, remise: v.remise, tva: entreprise.tva });
   const client = donnees.clients.find(c => c.id === v.clientId) ?? null;
-  const ancien = donnees.devis.find(x => x.id === v.remplace)?.emission;
+  const ancien = 'etat' in v ? donnees.devis.find(x => x.id === v.remplace)?.emission : undefined;
   const ligne = (i: number, plus: Partial<Ligne>) => changer({ lignes: v.lignes.map((l, j) => (j === i ? { ...l, ...plus } : l)) });
   const ajouter = (l: Ligne, surQuantite: boolean) => { changer({ lignes: [...v.lignes, l] }); setOuverte({ i: v.lignes.length, surQuantite }); };
   const montant = (l: Ligne) => { try { return rs(montantLigne(l.prixUnitaire, l.quantite)); } catch { return '…'; } };
+  // Un nombre illisible affiche la valeur précédente : le corriger avant de figer quoi que ce soit.
+  const envoyer = () => { const faux = document.querySelector<HTMLElement>('main [data-nombre-faux]'); if (faux) { setApercu(false); faux.focus(); } else setFenetre('envoi'); };
   const supprimer = async () => {
     effacee.current = true;
     if (await suppression.faire(async () => { await enregistrer(); 
       // Jamais enregistré : il n'y a rien à supprimer.
-      await depot.supprimerBrouillon('devis', v.id).catch(e => { if (!(e instanceof ErreurDonnees && e.code === 'introuvable')) throw e; });
-    })) aller('quotes', { remplacer: true });
+      await depot.supprimerBrouillon(type, v.id).catch(e => { if (!(e instanceof ErreurDonnees && e.code === 'introuvable')) throw e; });
+    })) aller(liste, { remplacer: true });
     else effacee.current = false;
   };
   const onglet = (actif: boolean) => `min-h-11 flex-1 cursor-pointer border border-encre px-4 ${actif ? 'bg-encre text-white' : 'bg-white'}`;
@@ -124,8 +136,9 @@ export function SaisieDevis({ id, stocke }: { id: string; stocke: Devis | null }
     <div className="lg:grid lg:h-full lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)]">
       <div className="flex flex-col bg-panneau lg:min-h-0">
         <div className="px-4 pt-4 pb-32 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-8">
-          <a href="#/quotes" className="inline-flex min-h-11 items-center underline underline-offset-4">← {d.retour}</a>
-          <h1 className="mt-1 mb-4 text-3xl font-bold tracking-tighter">{ancien ? `${d.remplace} ${ancien.numero}` : d.nouveau}</h1>
+          <a href={`#/${liste}`} className="inline-flex min-h-11 items-center underline underline-offset-4">← {estDevis ? d.retour : f.retour}</a>
+          <h1 className="mt-1 mb-4 text-3xl font-bold tracking-tighter">{ancien ? `${d.remplace} ${ancien.numero}` : estDevis ? d.nouveau : f.nouvelle}</h1>
+          {origine && <p className="-mt-3 mb-4">{f.duDevis(origine)}</p>}
           <div className="mb-5 flex lg:hidden"><button type="button" aria-pressed={!apercu} className={onglet(!apercu)} onClick={() => setApercu(false)}>{d.saisie}</button><button type="button" aria-pressed={apercu} className={onglet(apercu)} onClick={() => setApercu(true)}>{d.apercu}</button></div>
           {echec && <div className="mb-5"><Alerte>{echec}</Alerte></div>}
           {contientCarte(v.lignes) && <div className="mb-5"><Alerte>{t.carte}</Alerte></div>}
@@ -160,7 +173,7 @@ export function SaisieDevis({ id, stocke }: { id: string; stocke: Devis | null }
               <Partage nom={d.remise} part={v.remise} change={remise => changer({ remise })} />
               <Partage nom={d.acompte} part={v.acompte} change={acompte => changer({ acompte })} />
               <div className="grid grid-cols-2 gap-3">
-                <Champ nom={d.validite} type="date" value={v.validite} max="9999-12-31" onChange={e => { if (jourValide(e.target.value)) changer({ validite: e.target.value }); }} />
+                <ChampJour nom={estDevis ? d.validite : f.echeance} valeur={limite} change={j => changer(estDevis ? { validite: j } : { echeance: j })} />
                 <Choix nom={d.langue} value={v.langue} onChange={e => changer({ langue: e.target.value as Langue })}><option value="en">{d.langues.en}</option><option value="fr">{d.langues.fr}</option></Choix>
               </div>
               <Zone nom={d.note} value={v.note} onChange={e => changer({ note: e.target.value })} erreur={ressembleACarte(v.note) ? t.carte : null} />
@@ -171,13 +184,23 @@ export function SaisieDevis({ id, stocke }: { id: string; stocke: Devis | null }
         </div>
         <div className="fixed inset-x-0 z-10 flex items-center justify-between gap-4 bg-aplat px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white sm:px-8 lg:static" style={{ bottom: clavier }}>
           <div className="min-w-0" role="status"><span className="block text-sm">{entreprise.tva ? d.totalTva : d.total}</span>{totaux ? <b className="text-2xl leading-tight whitespace-nowrap">Rs {rs(totaux.total)}</b> : <b>{t.tropGrand}</b>}</div>
-          <button type="button" className="min-h-12 shrink-0 cursor-pointer bg-white px-6 font-bold text-aplat" onClick={() => setFenetre('envoi')}>{d.envoyer}</button>
+          <button type="button" className="min-h-12 shrink-0 cursor-pointer bg-white px-6 font-bold text-aplat" onClick={envoyer}>{estDevis ? d.envoyer : f.emettre}</button>
         </div>
       </div>
       <div className="hidden overflow-y-auto p-8 lg:block">{totaux && <Apercu><Feuille {...feuille()} /></Apercu>}</div>
 
       {fenetre === 'client' && <FicheClient client={null} fermer={() => setFenetre(null)} fait={clientId => changer({ clientId })} />}
-      {fenetre === 'envoi' && <EnvoyerDevis devis={v} contenu={totaux ? feuille() : null} fermer={() => setFenetre(null)} enregistrer={enregistrer} envoye={() => aller(`quotes/${v.id}`, { remplacer: true })} />}
+      {fenetre === 'envoi' && (
+        <Emettre document={v} contenu={totaux ? feuille() : null} fermer={() => setFenetre(null)}
+          {...(devisAccepte ? { avant: { total: devisAccepte.totaux.total, remarque: null } } : {})}
+          emettre={async vu => {
+            await enregistrer();
+            // Noté avant : la facture s'affiche dès que la base répond.
+            if (!estDevis) noterArrivee(v.id);
+            try { await depot.emettre(type, v.id, aujourdhui, vu); } catch (e) { oublierArrivee(); throw e; }
+          }}
+          fait={() => { aller(`${liste}/${v.id}`, { remplacer: true }); }} />
+      )}
       {fenetre === 'suppression' && (
         <Dialogue titre={d.supprimer} fermer={() => setFenetre(null)}>
           <p className="mb-5">{d.supprimerSur}</p>
@@ -189,6 +212,6 @@ export function SaisieDevis({ id, stocke }: { id: string; stocke: Devis | null }
   );
 
   function feuille() {
-    return { langue: v.langue, numero: null, jour: aujourdhui, validite: v.validite, entreprise, client, lignes: sansCarte(v.lignes), remise: v.remise, acompte: v.acompte, note: sansCarte(v.note), totaux: totaux!, logo: donnees.images.find(i => i.id === entreprise.logo) ?? null, demo };
+    return { type: estDevis ? 'devis' as const : 'facture' as const, langue: v.langue, numero: null, jour: aujourdhui, limite, origine, entreprise, client, lignes: sansCarte(v.lignes), remise: v.remise, acompte: v.acompte, note: sansCarte(v.note), totaux: totaux!, logo: donnees.images.find(i => i.id === entreprise.logo) ?? null, demo };
   }
 }

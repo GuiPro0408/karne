@@ -7,18 +7,21 @@ import { creerSauvegardes, environnementNavigateur, type Sauvegardes } from '../
 import { creerVue, type Vue } from '../donnees/vue';
 import { ContexteTextes, useLangue, useTextes } from '../textes';
 import { Bienvenue } from './Bienvenue';
-import { Cadre, Plus } from './Cadre';
+import { Cadre, Plus, type Page as PageCadre } from './Cadre';
 import { Clients } from './Clients';
 import { BASE, BASE_DEMO, ContexteKarne, useAujourdhui, useKarne } from './contexte';
 import { Alerte, Bouton } from './elements';
 import { ListeDevis } from './ListeDevis';
+import { ListeFactures } from './ListeFactures';
 import { MonEntreprise } from './MonEntreprise';
 import { Panne } from './Panne';
 import { Prestations } from './Prestations';
 import { aller, useRoute } from './route';
-import { SaisieDevis } from './SaisieDevis';
+import { Saisie } from './Saisie';
 import { Sauvegarde } from './Sauvegarde';
+import { VueAvoir } from './VueAvoir';
 import { VueDevis } from './VueDevis';
+import { VueFacture } from './VueFacture';
 
 const lireDemo = () => { try { return localStorage.getItem(BASE_DEMO) === '1'; } catch { return false; } };
 const noterDemo = (oui: boolean) => { try { if (oui) localStorage.setItem(BASE_DEMO, '1'); else localStorage.removeItem(BASE_DEMO); } catch { /* le choix vaut pour cette visite */ } };
@@ -44,15 +47,28 @@ function Page({ effacerDemo }: { effacerDemo: () => void }) {
   const t = useTextes();
   const { donnees, sauvegardes } = useKarne();
   const [page = 'quotes', ...suite] = useRoute();
-  if (page === 'quotes' && suite.length > 0) {
+  const cadre = (p: PageCadre, contenu: React.ReactNode, plein = false) => <Cadre page={p} plein={plein} effacerDemo={effacerDemo}>{contenu}</Cadre>;
+  const absent = (p: 'quotes' | 'invoices', message: string, retour: string) => cadre(p, <div className="mx-auto max-w-3xl space-y-4"><p>{message}</p><Bouton onClick={() => aller(p, { remplacer: true })}>{retour}</Bouton></div>);
+  if ((page === 'quotes' || page === 'invoices') && suite.length > 0) {
     const nouveau = suite[0] === 'new';
     const id = (nouveau ? suite[1] : suite[0]) ?? '';
-    const devis = donnees.devis.find(d => d.id === id) ?? null;
-    if (devis?.emission) return <Cadre page="quotes" plein={false} effacerDemo={effacerDemo}><VueDevis key={id} devis={devis} emission={devis.emission} /></Cadre>;
-    if ((devis || nouveau) && id) return <Cadre page="quotes" plein effacerDemo={effacerDemo}><SaisieDevis key={id} id={id} stocke={devis} /></Cadre>;
-    return <Cadre page="quotes" plein={false} effacerDemo={effacerDemo}><div className="mx-auto max-w-3xl space-y-4"><p>{t.devis.introuvable}</p><Bouton onClick={() => aller('quotes', { remplacer: true })}>{t.devis.retour}</Bouton></div></Cadre>;
+    if (page === 'quotes') {
+      const devis = donnees.devis.find(d => d.id === id) ?? null;
+      if (devis?.emission) return cadre(page, <VueDevis key={id} devis={devis} emission={devis.emission} />);
+      if ((devis || nouveau) && id) return cadre(page, <Saisie key={id} type="devis" id={id} stocke={devis} />, true);
+      return absent(page, t.devis.introuvable, t.devis.retour);
+    }
+    const facture = donnees.factures.find(f => f.id === id) ?? null;
+    if (facture?.emission) return cadre(page, <VueFacture key={id} facture={facture} emission={facture.emission} />);
+    if ((facture || nouveau) && id) return cadre(page, <Saisie key={id} type="factures" id={id} stocke={facture} />, true);
+    return absent(page, t.factures.introuvable, t.factures.retour);
   }
-  const cadre = (p: 'quotes' | 'clients' | 'services' | 'business' | 'backup' | 'more', contenu: React.ReactNode) => <Cadre page={p} plein={false} effacerDemo={effacerDemo}>{contenu}</Cadre>;
+  if (page === 'credits') {
+    const avoir = donnees.avoirs.find(a => a.id === suite[0]);
+    const facture = donnees.factures.find(f => f.id === avoir?.factureId);
+    return avoir?.emission && facture ? cadre('invoices', <VueAvoir key={avoir.id} avoir={avoir} emission={avoir.emission} facture={facture} />) : absent('invoices', t.factures.avoirIntrouvable, t.factures.retour);
+  }
+  if (page === 'invoices') return cadre('invoices', <ListeFactures />);
   if (page === 'clients') return cadre('clients', <Clients />);
   if (page === 'services') return cadre('services', <Prestations />);
   if (page === 'business') return cadre('business', <MonEntreprise />);
@@ -68,7 +84,7 @@ function Session({ ouvert, basculer, effacerDemo, changerLangue }: { ouvert: Ouv
   const aujourdhui = useAujourdhui();
   if (!present) return <div className="mx-auto max-w-xl space-y-4 p-8"><Alerte>{t.baseFermee}</Alerte><Bouton onClick={() => location.reload()}>{t.recharger}</Bouton></div>;
   return (
-    <ContexteKarne value={{ ...instantane, depot: ouvert.depot, sauvegardes: ouvert.sauvegardes, demo: ouvert.demo, aujourdhui, changerLangue }}>
+    <ContexteKarne value={{ ...instantane, depot: ouvert.depot, sauvegardes: ouvert.sauvegardes, demo: ouvert.demo, aujourdhui, changerLangue, aJour: ouvert.vue.aJour }}>
       {instantane.donnees.entreprise ? <Page effacerDemo={effacerDemo} /> : <Bienvenue essayer={basculer} />}
     </ContexteKarne>
   );

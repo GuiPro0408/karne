@@ -8,7 +8,7 @@ type Pret = { fichier: File; absents: string[] };
 type Suite = 'remis' | 'annule' | 'impossible' | 'telecharge';
 
 /** Préparé dès l'ouverture : le navigateur n'ouvre le menu de partage que juste après un appui. */
-export function PartagerPdf({ contenu }: { contenu: ContenuFeuille }) {
+export function PartagerPdf({ contenu, secondaire = false }: { contenu: ContenuFeuille; secondaire?: boolean }) {
   const p = useTextes().pdf;
   const [pret, setPret] = useState<Pret | 'echec' | null>(null);
   const [suite, setSuite] = useState<Suite | null>(null);
@@ -32,8 +32,8 @@ export function PartagerPdf({ contenu }: { contenu: ContenuFeuille }) {
   return (
     <div className="grid gap-3">
       {!pret && <p role="status">{p.prepare}</p>}
-      {partageable && <Bouton principal disabled={occupe} onClick={partager}>{p.partager}</Bouton>}
-      {fichier && <Bouton principal={!partageable} onClick={() => { telecharger(fichier); setSuite('telecharge'); }}>{p.telecharger}</Bouton>}
+      {partageable && <Bouton principal={!secondaire} disabled={occupe} onClick={partager}>{p.partager}</Bouton>}
+      {fichier && <Bouton principal={!partageable && !secondaire} onClick={() => { telecharger(fichier); setSuite('telecharge'); }}>{p.telecharger}</Bouton>}
       {pret && pret.absents.length > 0 && <p className="text-sm">{p.absents(pret.absents.join(' '))}</p>}
       {suite && (suite === 'impossible' ? <Alerte>{p.impossible}</Alerte> : <p role="status" className="text-sm">{p[suite]}</p>)}
     </div>

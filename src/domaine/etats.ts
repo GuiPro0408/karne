@@ -29,6 +29,8 @@ export interface SuiviFacture {
   total: Centimes;
   avoirs: readonly Centimes[];
   mouvements: readonly Mouvement[];
+  /** Chaque ligne est corrigée en entier : le seul signe d'annulation d'une facture à zéro. */
+  toutCorrige?: boolean;
 }
 
 export const etatDevis = (d: SuiviDevis, aujourdhui: Jour): EtatEnregistreDevis | 'expire' =>
@@ -55,7 +57,7 @@ export function actionsDevis(d: SuiviDevis, factures: readonly ('brouillon' | 'e
 
 function etatDuSolde(f: SuiviFacture, solde: Solde, aujourdhui: Jour): EtatFacture {
   if (!f.emise) return 'brouillon';
-  if (f.total > 0 && solde.corrige === f.total) return 'annulee';
+  if (f.toutCorrige || (f.total > 0 && solde.corrige === f.total)) return 'annulee';
   if (solde.reste === 0) return 'payee';
   if (estDepasse(f.echeance, aujourdhui)) return 'en_retard';
   return solde.paye > 0 ? 'payee_en_partie' : 'emise';

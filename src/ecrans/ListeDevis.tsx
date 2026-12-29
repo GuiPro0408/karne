@@ -9,7 +9,7 @@ import { useKarne } from './contexte';
 import { Bouton, Champ, Choix, Titre } from './elements';
 import { aller } from './route';
 
-const sansAccent = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const sansAccent = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const ETATS = ['brouillon', 'envoye', 'expire', 'accepte', 'refuse'] as const;
 
 export function ListeDevis() {
