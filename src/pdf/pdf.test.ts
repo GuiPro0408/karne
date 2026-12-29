@@ -4,7 +4,8 @@ import type { ContenuFeuille } from '../documents/modele';
 import { calculerTotaux, type Ligne } from '../domaine/calculs';
 import { LIGNES_EXEMPLE } from '../domaine/exemple';
 import { CLIENT_EXEMPLE, ENTREPRISE_EXEMPLE } from '../domaine/exemple-donnees';
-import { composerPdf, nomFichierPdf } from './composer';
+import { composerPdf } from './composer';
+import { nomFichierPdf } from './nom';
 import { lirePolice, type Police } from './police';
 import { controlerCaracteres } from './polices';
 

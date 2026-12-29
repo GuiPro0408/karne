@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-const demo = async (page: Page, chemin = 'quotes/demo-envoye') => { await page.goto('/'); await page.getByRole('button', { name: 'Try with made-up data' }).click(); await expect(page.getByRole('heading', { name: 'Quotes', exact: true })).toBeVisible(); await page.goto(`/#/${chemin}`); };
+const demo = async (page: Page, chemin = 'quotes/demo-envoye') => { await page.goto('/'); await page.getByRole('button', { name: 'Try with made-up data' }).click(); await expect(page.getByRole('heading', { name: 'Where things stand' })).toBeVisible(); await page.goto(`/#/${chemin}`); };
 const partage = (page: Page, issue: 'ok' | 'AbortError' | 'NotAllowedError') => page.addInitScript(i => {
   Object.defineProperty(navigator, 'canShare', { value: () => true });
   Object.defineProperty(navigator, 'share', { value: async ({ files }: { files: File[] }) => { Object.assign(window, { partage: { nom: files[0]!.name, type: files[0]!.type, taille: files[0]!.size, geste: navigator.userActivation.isActive } }); if (i !== 'ok') throw new DOMException('x', i); } });
@@ -33,12 +33,12 @@ test('partage refusé : propose le téléchargement', async ({ page }) => {
   await partage(page, 'NotAllowedError'); await demo(page); await page.getByRole('button', { name: 'Share the PDF' }).click(); await expect(page.getByRole('alert')).toContainText('Download the PDF instead'); await expect(page.getByRole('button', { name: 'Download the PDF' })).toBeEnabled();
 });
 test('moteur impossible à charger : le dit, puis réessaie', async ({ page }) => {
-  await demo(page, 'quotes'); await page.route(/WorkSans-Regular.*ttf/, r => r.abort()); await page.goto('/#/quotes/demo-envoye');
-  await expect(page.getByRole('alert')).toContainText('could not be prepared'); await page.unroute(/WorkSans-Regular.*ttf/); await page.getByRole('button', { name: 'Try again' }).click(); await expect(page.getByRole('button', { name: 'Download the PDF' })).toBeVisible();
+  await demo(page, 'quotes'); await page.context().route(/WorkSans-Regular.*ttf/, r => r.abort()); await page.goto('/#/quotes/demo-envoye');
+  await expect(page.getByRole('alert')).toContainText('could not be prepared'); await page.context().unroute(/WorkSans-Regular.*ttf/); await page.getByRole('button', { name: 'Try again' }).click(); await expect(page.getByRole('button', { name: 'Download the PDF' })).toBeVisible();
 });
 test('moteur coupé en route : même message, même remède', async ({ page }) => {
-  await demo(page, 'quotes'); await page.route(/assets\/pdf-.*js/, r => r.abort()); await page.goto('/#/quotes/demo-envoye');
-  await expect(page.getByRole('alert')).toContainText('could not be prepared'); await page.unroute(/assets\/pdf-.*js/); await page.getByRole('button', { name: 'Try again' }).click(); await expect(page.getByRole('button', { name: 'Download the PDF' })).toBeVisible();
+  await demo(page, 'quotes'); await page.context().route(/assets\/ouvrier-.*js/, r => r.abort()); await page.goto('/#/quotes/demo-envoye');
+  await expect(page.getByRole('alert')).toContainText('could not be prepared'); await page.context().unroute(/assets\/ouvrier-.*js/); await page.getByRole('button', { name: 'Try again' }).click(); await expect(page.getByRole('button', { name: 'Download the PDF' })).toBeVisible();
 });
 test('caractère que la police ne connaît pas : signalé', async ({ page }) => {
   await demo(page, 'quotes/demo-brouillon'); await page.getByLabel('Note on the document').fill('Merci 🌶'); await page.getByRole('button', { name: 'Send', exact: true }).click(); await page.getByRole('button', { name: 'Give it its number' }).click();

@@ -1,7 +1,10 @@
 {
   "name": "karne",
+  "version": "1.0.0",
+  "description": "Quotes and invoices for Mauritian tradespeople, with no account and no connection.",
+  "author": "Guillaume Juste",
+  "license": "MIT",
   "private": true,
-  "version": "0.1.0",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -12,7 +15,8 @@
     "preview": "vite preview",
     "types": "tsc --noEmit",
     "test": "vitest run",
-    "test:chrome": "playwright test"
+    "test:chrome": "playwright test",
+    "captures": "node scripts/captures.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "4.9.2",
@@ -21,6 +25,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.12",

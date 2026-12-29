@@ -3,13 +3,15 @@ import { formaterInstant } from '../domaine/dates';
 import type { EtatSauvegarde, Sauvegardes } from '../donnees/sauvegardes';
 import { useTextes } from '../textes';
 import type { Textes } from '../textes/en';
+import { mettreAJour, useMiseAJour } from '../hors-ligne/service';
 import { useKarne } from './contexte';
 import { Lien } from './elements';
+import { Installer } from './Installer';
 
-const DEVANT = ['quotes', 'invoices', 'clients'] as const;
+const DEVANT = ['home', 'quotes', 'invoices', 'clients'] as const;
 const DERRIERE = ['services', 'business', 'backup'] as const;
 export type Page = (typeof DEVANT)[number] | (typeof DERRIERE)[number] | 'more';
-const nomPage = (p: Page, t: Textes) => ({ quotes: t.nav.devis, invoices: t.nav.factures, clients: t.nav.clients, services: t.nav.prestations, business: t.nav.entreprise, backup: t.nav.sauvegarde, more: t.nav.plus })[p];
+const nomPage = (p: Page, t: Textes) => ({ home: t.nav.accueil, quotes: t.nav.devis, invoices: t.nav.factures, clients: t.nav.clients, services: t.nav.prestations, business: t.nav.entreprise, backup: t.nav.sauvegarde, more: t.nav.plus })[p];
 
 function texteSauvegarde(e: EtatSauvegarde, t: Textes): string {
   const b = t.bandeau;
@@ -26,6 +28,7 @@ function EtatDeSauvegarde({ s }: { s: Sauvegardes }) {
 export function Cadre({ page, plein, effacerDemo, children }: { page: Page; plein: boolean; effacerDemo: () => void; children: ReactNode }) {
   const t = useTextes();
   const { sauvegardes, demo, changerLangue } = useKarne();
+  const nouvelle = useMiseAJour();
   const contenu = useRef<HTMLElement>(null);
   const premiere = useRef(true);
   const { hash } = window.location;
@@ -40,8 +43,9 @@ export function Cadre({ page, plein, effacerDemo, children }: { page: Page; plei
   return (
     <div className={plein ? 'lg:flex lg:h-dvh lg:flex-col' : 'pb-24 lg:pb-0'}>
       {demo && <div className="flex flex-wrap items-center justify-center gap-x-5 bg-encre px-4 py-1 text-center text-sm text-white"><span>{t.demo.bandeau}</span><Lien onClick={effacerDemo}>{t.demo.quitter}</Lien></div>}
+      {nouvelle && <div role="status" className="flex flex-wrap items-center justify-center gap-x-5 border-b border-encre bg-panneau px-4 py-1 text-center text-sm"><span>{t.miseAJour.texte}</span><Lien className="font-bold" onClick={mettreAJour}>{t.miseAJour.bouton}</Lien></div>}
       <header className={`flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-b border-encre bg-white px-4 py-2 sm:px-8 ${plein ? 'max-lg:hidden' : ''}`}>
-        <a href="#/quotes" className="text-2xl font-bold tracking-tighter">Karne</a>
+        <a href="#/home" className="text-2xl font-bold tracking-tighter">Karne</a>
         <nav aria-label={t.nav.menu} className="hidden flex-1 gap-7 lg:flex">{[...DEVANT, ...DERRIERE].map(p => lien(p, haut))}</nav>
         <div className="flex items-center gap-6">{sauvegardes && <EtatDeSauvegarde s={sauvegardes} />}<Lien lang={t.langue === 'en' ? 'fr' : 'en'} className="hidden text-sm lg:block" onClick={changerLangue}>{t.autreLangue}</Lien></div>
       </header>
@@ -57,12 +61,12 @@ export function Cadre({ page, plein, effacerDemo, children }: { page: Page; plei
 
 export function Plus() {
   const t = useTextes();
-  const { changerLangue } = useKarne();
+  const { changerLangue, demo } = useKarne();
   const rang = 'flex min-h-16 w-full cursor-pointer items-center border-b border-trait px-5 text-left text-lg last:border-b-0';
   return (
-    <div className="mx-auto max-w-3xl bg-white">
+    <div className="mx-auto max-w-3xl space-y-6">{!demo && <Installer />}<div className="bg-white">
       {DERRIERE.map(p => <a key={p} href={`#/${p}`} className={rang}>{nomPage(p, t)}</a>)}
       <button type="button" lang={t.langue === 'en' ? 'fr' : 'en'} className={rang} onClick={changerLangue}>{t.autreLangue}</button>
-    </div>
+    </div></div>
   );
 }

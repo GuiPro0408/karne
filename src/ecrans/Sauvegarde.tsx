@@ -154,7 +154,7 @@ function Confirmation({ examen, s, finir }: { examen: Examen; s: Sauvegardes; fi
   );
 }
 
-function Restaurer({ s, e }: { s: Sauvegardes; e: EtatSauvegarde }) {
+export function Restaurer({ s, e }: { s: Sauvegardes; e: EtatSauvegarde }) {
   const t = useTextes(); const r = t.restaurer;
   const champ = useRef<HTMLInputElement>(null);
   const [texte, setTexte] = useState('');

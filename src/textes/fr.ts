@@ -21,7 +21,7 @@ export const fr: Textes = {
   nombre: 'Karne ne comprend pas ce nombre. La dernière valeur est gardée.',
   jour: 'Entrez une date complète.',
   tropGrand: 'Ce total est trop grand pour Karne.',
-  nav: { menu: 'Menu principal', devis: 'Devis', factures: 'Factures', clients: 'Clients', prestations: 'Prestations', plus: 'Plus', entreprise: 'Mon entreprise', sauvegarde: 'Sauvegarde' },
+  nav: { menu: 'Menu principal', accueil: 'Accueil', devis: 'Devis', factures: 'Factures', clients: 'Clients', prestations: 'Prestations', plus: 'Plus', entreprise: 'Mon entreprise', sauvegarde: 'Sauvegarde' },
   bandeau: { aucune: 'Aucune sauvegarde', derniere: quand => `Sauvegarde : ${quand}`, depuis: nombre => (nombre === 0 ? 'aucun changement depuis' : `${n(nombre, 'changement')} depuis`), attention: 'Sauvegarde à vérifier' },
   demo: { bandeau: 'Démonstration. Tous les noms et numéros sont inventés.', quitter: 'Effacer la démonstration et commencer', sauvegarde: 'La démonstration n’est pas sauvegardée. Effacez-la pour commencer avec votre entreprise.' },
 
@@ -31,9 +31,21 @@ export const fr: Textes = {
     nom: 'Nom de votre entreprise',
     nomManque: 'Entrez un nom. Vous pourrez le changer.',
     commencer: 'Faire mon premier devis',
-    essayer: 'Essayer avec des données inventées',
+    essayer: 'Essayer avec des données inventées', restaurer: 'J’ai déjà une sauvegarde',
     limite: 'Karne n’envoie rien à la MRA. Si votre chiffre d’affaires dépasse Rs 40 millions par an, ou si la MRA vous a écrit au sujet de la facturation électronique, il vous faut un autre logiciel.',
   },
+
+  accueil: {
+    titre: 'Où en sont vos factures', du: 'On vous doit', dontRetard: 'Dont en retard', retards: 'En retard', aucunRetard: 'Rien n’est en retard.', joursRetard: j => `${n(j, 'jour')} de retard`,
+    aVenir: 'À venir', dansJours: j => (j === 0 ? 'échéance aujourd’hui' : `échéance dans ${n(j, 'jour')}`), aRembourser: 'À rembourser', tropPaye: 'payée plus que la facture',
+    sansReponse: 'Devis sans réponse', aucunDevis: 'Aucun devis n’attend de réponse.', envoye: j => (j === 0 ? 'envoyé aujourd’hui' : `envoyé il y a ${n(j, 'jour')}`), expire: j => `expiré, envoyé il y a ${n(j, 'jour')}`,
+    sauvegardee: (quand, c) => `Dernière sauvegarde le ${quand}, ${c === 0 ? 'aucun changement depuis' : `${n(c, 'changement')} depuis`}.`, jamais: 'Rien n’est encore sauvegardé. Vos données n’existent que dans ce navigateur.', sauvegardePerdue: 'Les nouveaux changements ne sont pas sauvegardés.', voirSauvegarde: 'Ouvrir la sauvegarde',
+  },
+  installer: {
+    titre: 'Installer Karne', pourquoi: 'Il s’ouvre comme une application, marche sans connexion, et le navigateur garde mieux ses données.', bouton: 'Installer',
+    iphoneTitre: 'Sur iPhone et iPad, ajoutez d’abord Karne à l’écran d’accueil', iphonePourquoi: 'Safari peut effacer les données d’un site que vous n’avez pas ouvert depuis un moment. Une application sur l’écran d’accueil les garde.', iphoneGestes: ['Touchez le bouton Partager de Safari.', 'Choisissez « Sur l’écran d’accueil ».', 'Ouvrez Karne depuis la nouvelle icône, et commencez là.'], iphoneDonnees: 'L’application de l’écran d’accueil démarre vide. Pour y amener ce que vous avez saisi ici, partagez un fichier de sauvegarde, puis restaurez-le dans l’application.',
+  },
+  miseAJour: { texte: 'Une nouvelle version de Karne est prête.', bouton: 'Mettre à jour' },
 
   devis: {
     titre: 'Devis', nouveau: 'Nouveau devis', aucun: 'Aucun devis. Le premier prend environ deux minutes.', aucunTrouve: 'Aucun devis ne correspond.',
@@ -201,19 +213,5 @@ export const fr: Textes = {
       'Sur iPhone, ajoutez Karne à l’écran d’accueil avant de commencer. Safari peut effacer les données d’un site que vous n’avez pas ouvert depuis un moment.',
       'Les lois fiscales mauriciennes demandent de garder vos factures au moins 5 ans.',
     ],
-  },
-
-  essai: {
-    titre: 'Étape 2 : données et sauvegarde',
-    intro: 'Page d’essai avec des données inventées, séparées des vraies. Émettez des factures, sauvegardez, puis restaurez.',
-    facture: 'Émettre une facture',
-    dix: 'En émettre 10 d’un coup',
-    onglet: 'Ouvrir un deuxième onglet',
-    modifier: 'Essayer de modifier une facture émise',
-    refuse: 'Refusé : une facture émise ne se modifie plus.',
-    abimer: 'Télécharger une sauvegarde abîmée',
-    effacer: 'Effacer les données d’essai',
-    emises: nombre => `${n(nombre, 'facture émise', 'factures émises')}`,
-    aucune: 'Aucune facture.',
   },
 };

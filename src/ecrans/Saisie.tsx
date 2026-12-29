@@ -187,7 +187,7 @@ export function Saisie({ type, id, stocke }: { type: 'devis' | 'factures'; id: s
           <button type="button" className="min-h-12 shrink-0 cursor-pointer bg-white px-6 font-bold text-aplat" onClick={envoyer}>{estDevis ? d.envoyer : f.emettre}</button>
         </div>
       </div>
-      <div className="hidden overflow-y-auto p-8 lg:block">{totaux && <Apercu><Feuille {...feuille()} /></Apercu>}</div>
+      <div tabIndex={0} role="region" aria-label={d.apercu} className="hidden overflow-y-auto p-8 lg:block">{totaux && <Apercu><Feuille {...feuille()} /></Apercu>}</div>
 
       {fenetre === 'client' && <FicheClient client={null} fermer={() => setFenetre(null)} fait={clientId => changer({ clientId })} />}
       {fenetre === 'envoi' && (

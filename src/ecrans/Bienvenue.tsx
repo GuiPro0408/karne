@@ -1,15 +1,24 @@
 import { useState, type FormEvent } from 'react';
 import { entrepriseDeDepart } from '../domaine/devis';
+import type { Sauvegardes } from '../donnees/sauvegardes';
 import { useTextes } from '../textes';
 import { useAction, useKarne } from './contexte';
 import { Alerte, Bouton, Champ, Lien } from './elements';
+import { Installer } from './Installer';
+import { Restaurer, useSauvegarde } from './Sauvegarde';
 import { aller } from './route';
+
+/** Nouvel appareil, ou application tout juste installée : les données reviennent d'un fichier. */
+function Reprise({ s }: { s: Sauvegardes }) {
+  return <div className="border-2 border-encre p-5"><Restaurer s={s} e={useSauvegarde(s)} /></div>;
+}
 
 export function Bienvenue({ essayer }: { essayer: () => void }) {
   const t = useTextes(); const b = t.bienvenue;
   const { depot, sauvegardes, changerLangue } = useKarne();
   const [nom, setNom] = useState('');
   const [manque, setManque] = useState(false);
+  const [reprise, setReprise] = useState(false);
   const { occupe, echec, faire } = useAction();
   const commencer = async (e: FormEvent) => {
     e.preventDefault();
@@ -26,11 +35,13 @@ export function Bienvenue({ essayer }: { essayer: () => void }) {
         </div>
         <div className="space-y-6 p-5 sm:p-10">
           <p className="max-w-[24ch] text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{b.slogan}</p>
+          <Installer premiereFois />
           <form onSubmit={commencer} className="space-y-4">
             <Champ nom={b.nom} autoComplete="organization" value={nom} onChange={e => setNom(e.target.value)} erreur={manque && nom.trim() === '' ? b.nomManque : null} />
             {echec && <Alerte>{echec}</Alerte>}
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3"><Bouton principal type="submit" disabled={occupe}>{b.commencer}</Bouton><Lien disabled={occupe} onClick={essayer}>{b.essayer}</Lien></div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3"><Bouton principal type="submit" disabled={occupe}>{b.commencer}</Bouton><Lien disabled={occupe} onClick={essayer}>{b.essayer}</Lien>{sauvegardes && !reprise && <Lien onClick={() => setReprise(true)}>{b.restaurer}</Lien>}</div>
           </form>
+          {sauvegardes && reprise && <Reprise s={sauvegardes} />}
           <p className="border-t border-trait pt-5">{b.donnees}</p>
           <p className="text-sm">{b.limite}</p>
         </div>

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-const demo = async (page: Page, chemin: string) => { await page.goto('/'); await page.getByRole('button', { name: 'Try with made-up data' }).click(); await expect(page.getByRole('heading', { name: 'Quotes', exact: true })).toBeVisible(); await page.goto(`/#/${chemin}`); };
+const demo = async (page: Page, chemin: string) => { await page.goto('/'); await page.getByRole('button', { name: 'Try with made-up data' }).click(); await expect(page.getByRole('heading', { name: 'Where things stand' })).toBeVisible(); await page.goto(`/#/${chemin}`); };
 const titre = (page: Page) => page.getByRole('heading', { level: 1 });
 const valeur = (page: Page, nom: string) => page.locator('main dl > div').filter({ has: page.getByText(nom, { exact: true }) }).locator('dd').first();
 const accepter = async (page: Page) => { await page.getByRole('button', { name: 'Accepted: make the invoice' }).click(); await expect(page.getByRole('dialog')).toContainText('can no longer be changed or deleted'); };

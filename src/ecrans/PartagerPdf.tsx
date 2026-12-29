@@ -1,22 +1,22 @@
 import { useEffect, useState } from 'react';
 import type { ContenuFeuille } from '../documents/modele';
 import { telecharger } from '../donnees/destinations';
+import { fabriquerPdf, type PdfPret } from '../pdf';
 import { useTextes } from '../textes';
 import { Alerte, Bouton } from './elements';
 
-type Pret = { fichier: File; absents: string[] };
 type Suite = 'remis' | 'annule' | 'impossible' | 'telecharge';
 
 /** Préparé dès l'ouverture : le navigateur n'ouvre le menu de partage que juste après un appui. */
 export function PartagerPdf({ contenu, secondaire = false }: { contenu: ContenuFeuille; secondaire?: boolean }) {
   const p = useTextes().pdf;
-  const [pret, setPret] = useState<Pret | 'echec' | null>(null);
+  const [pret, setPret] = useState<PdfPret | 'echec' | null>(null);
   const [suite, setSuite] = useState<Suite | null>(null);
   const [occupe, setOccupe] = useState(false);
   useEffect(() => {
     let actuel = true;
     setPret(null); setSuite(null);
-    import('../pdf').then(m => m.fabriquerPdf(contenu)).then(x => { if (actuel) setPret(x); }, () => { if (actuel) setPret('echec'); });
+    fabriquerPdf(contenu).then(x => { if (actuel) setPret(x); }, () => { if (actuel) setPret('echec'); });
     return () => { actuel = false; };
   }, [contenu]);
 

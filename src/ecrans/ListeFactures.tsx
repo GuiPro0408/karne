@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { formaterMontant } from '../domaine/argent';
 import { calculerSiPossible } from '../domaine/calculs';
 import { formaterJour } from '../domaine/dates';
-import { etatFacture, type EtatFacture } from '../domaine/etats';
-import { resteACorriger } from '../domaine/factures';
+import type { EtatFacture } from '../domaine/etats';
 import type { Facture } from '../domaine/modele';
+import { suivreFacture } from '../domaine/suivi';
 import { useTextes } from '../textes';
 import { useKarne, type Karne } from './contexte';
 import { Bouton, Champ, Choix, Titre } from './elements';
@@ -13,15 +13,7 @@ import { aller } from './route';
 
 const ETATS = ['brouillon', 'emise', 'payee_en_partie', 'en_retard', 'payee', 'annulee', 'avoir'] as const;
 
-/** L'état et le solde d'une facture, avec ses avoirs et ses paiements. */
-export function suivre(f: Facture, { donnees, aujourdhui }: Pick<Karne, 'donnees' | 'aujourdhui'>) {
-  return etatFacture({
-    toutCorrige: f.emission !== null && f.lignes.length > 0 && resteACorriger(f, donnees.avoirs).every(q => q === 0),
-    emise: f.emission !== null, echeance: f.echeance, total: f.emission?.totaux.total ?? 0,
-    avoirs: donnees.avoirs.flatMap(a => (a.factureId === f.id && a.emission ? [a.emission.totaux.total] : [])),
-    mouvements: donnees.mouvements.filter(m => m.factureId === f.id),
-  }, aujourdhui);
-}
+export const suivre = (f: Facture, { donnees, aujourdhui }: Pick<Karne, 'donnees' | 'aujourdhui'>) => suivreFacture(f, donnees, aujourdhui);
 
 interface Rang { lien: string; numero: string | null; ordre: number; client: string; detail: string; etat: EtatFacture | 'avoir'; total: number | undefined; reste: number }
 

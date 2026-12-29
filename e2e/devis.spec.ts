@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const TEL = { width: 390, height: 844 };
 const commencer = async (page: Page, nom = 'Atelier Essai') => { await page.goto('/'); await page.getByLabel('Your business name').fill(nom); await page.getByRole('button', { name: 'Start my first quote' }).click(); await expect(page.getByRole('heading', { name: 'New quote' })).toBeVisible(); };
-const demo = async (page: Page) => { await page.goto('/'); await page.getByRole('button', { name: 'Try with made-up data' }).click(); await expect(page.getByRole('heading', { name: 'Quotes', exact: true })).toBeVisible(); };
+const demo = async (page: Page) => { await page.goto('/'); await page.getByRole('button', { name: 'Try with made-up data' }).click(); await expect(page.getByRole('heading', { name: 'Where things stand' })).toBeVisible(); await page.goto('/#/quotes'); await expect(page.getByRole('heading', { name: 'Quotes', exact: true })).toBeVisible(); };
 const client = async (page: Page, nom: string) => { await page.getByRole('button', { name: 'New client' }).click(); await page.getByLabel('Name', { exact: true }).fill(nom); await page.getByRole('button', { name: 'Save', exact: true }).click(); await expect(page.getByRole('dialog')).toHaveCount(0); };
 const ligne = async (page: Page, nom: string, q: string, prix: string) => { await page.getByRole('button', { name: 'Add a line' }).click(); await page.getByLabel('Service or item').fill(nom); await page.getByLabel('Quantity').fill(q); await page.getByLabel('Unit price (Rs)').fill(prix); await page.getByRole('button', { name: 'Done' }).click(); };
 const total = (page: Page) => page.getByRole('status').filter({ hasText: 'Total' });
@@ -28,7 +28,7 @@ test.describe('sur téléphone', () => {
   test('aucun écran ne déborde, même à 320 px, en français aussi', async ({ page }) => {
     await demo(page); await page.setViewportSize({ width: 320, height: 640 });
     for (const langue of ['en', 'fr']) {
-      for (const p of ['quotes', 'quotes/demo-brouillon', 'quotes/demo-envoye', 'invoices', 'invoices/demo-retard', 'invoices/new/x', 'credits/demo-avoir', 'clients', 'services', 'business', 'more', 'backup']) { await page.goto(`/#/${p}`); await page.waitForTimeout(120); expect([p, await page.evaluate(() => document.documentElement.scrollWidth)]).toEqual([p, 320]); }
+      for (const p of ['home', 'quotes', 'quotes/demo-brouillon', 'quotes/demo-envoye', 'invoices', 'invoices/demo-retard', 'invoices/new/x', 'credits/demo-avoir', 'clients', 'services', 'business', 'more', 'backup']) { await page.goto(`/#/${p}`); await page.waitForTimeout(120); expect([p, await page.evaluate(() => document.documentElement.scrollWidth)]).toEqual([p, 320]); }
       if (langue === 'en') { await page.goto('/#/more'); await page.getByRole('button', { name: 'Français' }).click(); }
     }
   });
@@ -93,10 +93,10 @@ test('mon entreprise : TVA, logo, numéro de départ, et jamais de numéro de ca
 
 test('la démonstration est signalée, séparée, et s’efface d’un geste', async ({ page }) => {
   await commencer(page, 'Vraie entreprise'); await page.getByLabel('Note on the document').fill('à moi'); await attendre(page);
-  await page.evaluate(() => localStorage.setItem('karne-demo', '1')); await page.goto('/'); await page.reload();
+  await page.evaluate(() => localStorage.setItem('karne-demo', '1')); await page.goto('/#/quotes'); await page.reload();
   await expect(page.getByText('Every name and number here is made up.')).toBeVisible(); await expect(page.getByText('Restoran Ti Fler').first()).toBeVisible(); await expect(page.getByText('No client yet')).toHaveCount(0);
   await page.getByRole('link', { name: /Pension/ }).click(); await expect(page.getByRole('article')).toContainText('DEMONSTRATION');
-  await page.getByRole('button', { name: 'Erase the demo and start' }).click(); await expect(page.getByText('No client yet')).toBeVisible(); await expect(page.getByText('Restoran Ti Fler')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Erase the demo and start' }).click(); await expect(page.getByRole('heading', { name: 'Where things stand' })).toBeVisible(); await page.goto('/#/quotes'); await expect(page.getByText('No client yet')).toBeVisible(); await expect(page.getByText('Restoran Ti Fler')).toHaveCount(0);
   expect((await page.evaluate(() => indexedDB.databases())).map(d => d.name)).toEqual(['karne']);
 });
 

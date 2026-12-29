@@ -6,6 +6,7 @@ import { rejouerReprises } from '../donnees/reprise';
 import { creerSauvegardes, environnementNavigateur, type Sauvegardes } from '../donnees/sauvegardes';
 import { creerVue, type Vue } from '../donnees/vue';
 import { ContexteTextes, useLangue, useTextes } from '../textes';
+import { Accueil } from './Accueil';
 import { Bienvenue } from './Bienvenue';
 import { Cadre, Plus, type Page as PageCadre } from './Cadre';
 import { Clients } from './Clients';
@@ -46,7 +47,7 @@ const effacerBase = (nom: string) => new Promise<void>(ok => { const d = indexed
 function Page({ effacerDemo }: { effacerDemo: () => void }) {
   const t = useTextes();
   const { donnees, sauvegardes } = useKarne();
-  const [page = 'quotes', ...suite] = useRoute();
+  const [page = 'home', ...suite] = useRoute();
   const cadre = (p: PageCadre, contenu: React.ReactNode, plein = false) => <Cadre page={p} plein={plein} effacerDemo={effacerDemo}>{contenu}</Cadre>;
   const absent = (p: 'quotes' | 'invoices', message: string, retour: string) => cadre(p, <div className="mx-auto max-w-3xl space-y-4"><p>{message}</p><Bouton onClick={() => aller(p, { remplacer: true })}>{retour}</Bouton></div>);
   if ((page === 'quotes' || page === 'invoices') && suite.length > 0) {
@@ -74,7 +75,8 @@ function Page({ effacerDemo }: { effacerDemo: () => void }) {
   if (page === 'business') return cadre('business', <MonEntreprise />);
   if (page === 'backup') return cadre('backup', sauvegardes ? <Sauvegarde s={sauvegardes} /> : <div className="mx-auto max-w-3xl space-y-5 bg-white p-6"><p>{t.demo.sauvegarde}</p><Bouton onClick={effacerDemo}>{t.demo.quitter}</Bouton></div>);
   if (page === 'more') return cadre('more', <Plus />);
-  return cadre('quotes', <ListeDevis />);
+  if (page === 'quotes') return cadre('quotes', <ListeDevis />);
+  return cadre('home', <Accueil />);
 }
 
 function Session({ ouvert, basculer, effacerDemo, changerLangue }: { ouvert: Ouvert; basculer: () => void; effacerDemo: () => void; changerLangue: () => void }) {
@@ -101,7 +103,7 @@ export function Application() {
     ouvrir(demo, langue).then(o => { if (fini) o.fermer(); else { session = o; setOuvert(o); } }, () => { if (!fini) setOuvert('echec'); });
     return () => { fini = true; session?.fermer(); setOuvert(null); };
   }, [demo, langue]);
-  const entrer = () => { noterDemo(true); setLangue(textes.langue); setDemo(true); aller('quotes', { remplacer: true }); };
+  const entrer = () => { noterDemo(true); setLangue(textes.langue); setDemo(true); aller('home', { remplacer: true }); };
   const sortir = async () => { if (ouvert && ouvert !== 'echec') ouvert.fermer(); await effacerBase(BASE_DEMO); noterDemo(false); aller('', { remplacer: true }); setDemo(false); };
   return (
     <ContexteTextes value={textes}>

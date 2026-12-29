@@ -11,6 +11,7 @@ import { creerSauvegardes, environnementNavigateur, type Sauvegardes } from '../
 import { Alerte, Bouton } from '../ecrans/elements';
 import { Sauvegarde } from '../ecrans/Sauvegarde';
 import { ContexteTextes, useLangue, useTextes } from '../textes';
+import { essai } from './textes';
 
 const BASE = 'karne-essai-etape-2';
 interface Ouvert { depot: Depot; sauvegardes: Sauvegardes }
@@ -36,7 +37,7 @@ const parNumero = (a: Facture, b: Facture) => b.emission!.numero.localeCompare(a
 
 function Essai({ depot, sauvegardes }: Ouvert) {
   const t = useTextes();
-  const x = t.essai;
+  const x = essai;
   const [factures, setFactures] = useState<Facture[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [fermee, setFermee] = useState(false);

@@ -25,7 +25,7 @@ export const en = {
   nombre: 'Not a number Karne understands. The last value is kept.',
   jour: 'Enter a full date.',
   tropGrand: 'This total is too large for Karne.',
-  nav: { menu: 'Main menu', devis: 'Quotes', factures: 'Invoices', clients: 'Clients', prestations: 'Services', plus: 'More', entreprise: 'My business', sauvegarde: 'Backup' },
+  nav: { menu: 'Main menu', accueil: 'Home', devis: 'Quotes', factures: 'Invoices', clients: 'Clients', prestations: 'Services', plus: 'More', entreprise: 'My business', sauvegarde: 'Backup' },
   bandeau: { aucune: 'No backup yet', derniere: (quand: string) => `Backup: ${quand}`, depuis: (nombre: number) => (nombre === 0 ? 'no change since' : `${n(nombre, 'change')} since`), attention: 'Backup needs you' },
   demo: { bandeau: 'Demo. Every name and number here is made up.', quitter: 'Erase the demo and start', sauvegarde: 'The demo is not backed up. Erase it to start with your own business.' },
 
@@ -35,9 +35,21 @@ export const en = {
     nom: 'Your business name',
     nomManque: 'Enter a name. You can change it later.',
     commencer: 'Start my first quote',
-    essayer: 'Try with made-up data',
+    essayer: 'Try with made-up data', restaurer: 'I already have a backup',
     limite: 'Karne does not send anything to the MRA. If your turnover is above Rs 40 million a year, or if the MRA wrote to you about e-invoicing, you need other software.',
   },
+
+  accueil: {
+    titre: 'Where things stand', du: 'Owed to you', dontRetard: 'Of which overdue', retards: 'Overdue', aucunRetard: 'Nothing is overdue.', joursRetard: (j: number) => `${n(j, 'day')} late`,
+    aVenir: 'Coming up', dansJours: (j: number) => (j === 0 ? 'due today' : `due in ${n(j, 'day')}`), aRembourser: 'To refund', tropPaye: 'paid more than the invoice',
+    sansReponse: 'Quotes without an answer', aucunDevis: 'No quote is waiting for an answer.', envoye: (j: number) => (j === 0 ? 'sent today' : `sent ${n(j, 'day')} ago`), expire: (j: number) => `expired, sent ${n(j, 'day')} ago`,
+    sauvegardee: (quand: string, c: number) => `Last backup on ${quand}, ${c === 0 ? 'no change since' : `${n(c, 'change')} since`}.`, jamais: 'Nothing is backed up yet. Your data exists only in this browser.', sauvegardePerdue: 'New changes are not being backed up.', voirSauvegarde: 'Open backup',
+  },
+  installer: {
+    titre: 'Install Karne', pourquoi: 'It opens like an app, works without a connection, and the browser keeps its data more safely.', bouton: 'Install',
+    iphoneTitre: 'On iPhone and iPad, add Karne to your home screen first', iphonePourquoi: 'Safari can erase the data of a site you have not opened for a while. An app on the home screen keeps it.', iphoneGestes: ['Tap the Share button in Safari.', 'Choose “Add to Home Screen”.', 'Open Karne from the new icon, and start there.'], iphoneDonnees: 'The app on the home screen starts empty. To move what you entered here, share a backup file, then restore it in the app.',
+  },
+  miseAJour: { texte: 'A new version of Karne is ready.', bouton: 'Update now' },
 
   devis: {
     titre: 'Quotes', nouveau: 'New quote', aucun: 'No quote yet. Your first one takes about two minutes.', aucunTrouve: 'No quote matches.',
@@ -205,20 +217,6 @@ export const en = {
       'On iPhone, add Karne to your home screen before you start. Safari can erase the data of a site you have not opened for a while.',
       'The Mauritian tax laws ask you to keep your invoices for at least 5 years.',
     ],
-  },
-
-  essai: {
-    titre: 'Step 2: data and backup',
-    intro: 'Trial page with made-up data, kept apart from any real data. Issue invoices, back up, then restore.',
-    facture: 'Issue an invoice',
-    dix: 'Issue 10 at once',
-    onglet: 'Open a second tab',
-    modifier: 'Try to change an issued invoice',
-    refuse: 'Refused: an issued invoice cannot be changed.',
-    abimer: 'Download a damaged backup',
-    effacer: 'Erase the trial data',
-    emises: (nombre: number) => `${n(nombre, 'invoice')} issued`,
-    aucune: 'No invoice yet.',
   },
 };
 

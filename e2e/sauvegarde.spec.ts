@@ -48,7 +48,7 @@ test('fermer l’onglet pendant une écriture laisse un fichier entier', async (
   const [nom, avant] = Object.entries(await fichiersDuDossier(page))[0]!;
   // L'épreuve passe ; l'onglet disparaît pendant l'écriture du fichier du jour.
   await page.evaluate(() => { const vrai = FileSystemWritableFileStream.prototype.close; let fois = 0; Object.assign(FileSystemWritableFileStream.prototype, { close(this: FileSystemWritableFileStream) { if (fois++ === 0) return vrai.call(this); Object.assign(window, { bloque: true }); return new Promise(() => undefined); } }); });
-  await page.getByRole('button', { name: 'Issue an invoice' }).click(); await page.waitForFunction('window.bloque === true'); await page.close();
+  await page.getByRole('button', { name: 'Issue an invoice' }).click(); await page.waitForFunction(() => (window as unknown as { bloque?: boolean }).bloque === true); await page.close();
   const autre = await context.newPage(); await ouvrir(autre);
   expect((await fichiersDuDossier(autre))[nom]).toBe(avant);
 });
