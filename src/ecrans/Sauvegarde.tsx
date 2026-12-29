@@ -2,26 +2,13 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEven
 import { formaterInstant, formaterJour } from '../domaine/dates';
 import { lireNumero, type Serie } from '../domaine/numeros';
 import { ErreurSauvegarde, type CodeSauvegarde, type Resume } from '../domaine/sauvegarde';
-import { ErreurDonnees } from '../donnees/depot';
 import type { EtatSauvegarde, Examen, FichierPret, Sauvegardes } from '../donnees/sauvegardes';
 import { useTextes } from '../textes';
 import type { Textes } from '../textes/en';
-import { Alerte, Bouton, Champ, Tampon } from './elements';
+import { useAction } from './contexte';
+import { Alerte, Bouton, Boutons, Champ, Tampon, Titre } from './elements';
 
 export const useSauvegarde = (s: Sauvegardes): EtatSauvegarde => useSyncExternalStore(s.observer, s.etat);
-
-/** Une action à la fois ; un échec s'affiche, il ne se perd pas. */
-function useAction() {
-  const t = useTextes();
-  const [occupe, setOccupe] = useState(false);
-  const [echec, setEchec] = useState<string | null>(null);
-  const faire = async (agir: () => Promise<unknown>) => {
-    setOccupe(true); setEchec(null);
-    try { await agir(); } catch (e) { setEchec(e instanceof ErreurDonnees && e.code === 'stockage_plein' ? t.stockagePlein : t.echec); }
-    setOccupe(false);
-  };
-  return { occupe, echec, faire };
-}
 
 function tampon(e: EtatSauvegarde, t: Textes): string {
   if (e.enCours) return t.tampon.enCours;
@@ -40,8 +27,6 @@ function Partie({ titre, children }: { titre: string; children: ReactNode }) {
     </section>
   );
 }
-
-const Boutons = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap gap-3">{children}</div>;
 
 function Dossier({ s, e }: { s: Sauvegardes; e: EtatSauvegarde }) {
   const t = useTextes(); const d = t.dossier;
@@ -206,7 +191,7 @@ export function Sauvegarde({ s }: { s: Sauvegardes }) {
   const e = useSauvegarde(s);
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="text-3xl font-bold tracking-tighter sm:text-4xl">{t.titre}</h1>
+      <Titre>{t.titre}</Titre>
       <p className="mt-1 mb-6 max-w-prose">{t.intro}</p>
       <div className="grid bg-white sm:grid-cols-[190px_minmax(0,1fr)]">
         <div className="flex flex-wrap items-end gap-x-8 gap-y-5 border-b-2 border-dotted border-encre p-5 sm:flex-col sm:items-start sm:border-r-2 sm:border-b-0 sm:py-8">

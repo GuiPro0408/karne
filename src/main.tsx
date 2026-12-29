@@ -1,10 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DemoDonnees } from './demo/DemoDonnees';
+import { Application } from './ecrans/Application';
 import './styles.css';
 
-createRoot(document.getElementById('racine')!).render(
-  <StrictMode>
-    <DemoDonnees />
-  </StrictMode>,
-);
+createRoot(document.getElementById('racine')!).render(<StrictMode><Application /></StrictMode>);

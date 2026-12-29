@@ -43,8 +43,12 @@ export function lireMontant(texte: string): Centimes | null {
   return m ? assembler(m[1], m[2], 2, MONTANT_MAX) : null;
 }
 
-export function lireQuantite(texte: string): Milliemes | null {
-  const m = SIMPLE(3).exec(texte.replace(ESPACES, ' ').trim());
+const MILLIERS_QUANTITE = /^([1-9]\d{0,2}(?:,\d{3})+)(?:\.(\d{0,3}))?$/;
+
+/** « 1,250 » vaut mille deux cent cinquante en anglais, un et quart en français. */
+export function lireQuantite(texte: string, langue: Langue): Milliemes | null {
+  const t = texte.replace(ESPACES, ' ').trim();
+  const m = (langue === 'en' ? MILLIERS_QUANTITE.exec(t) : null) ?? SIMPLE(3).exec(t);
   return m ? assembler(m[1], m[2], 3, QUANTITE_MAX) : null;
 }
 

@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const avecDossier = (page: Page) => page.addInitScript(() => {
   Object.assign(window, { showDirectoryPicker: async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Backups', { create: true }) });
 });
-const ouvrir = async (page: Page) => { await page.goto('/'); await expect(page.getByRole('heading', { name: 'Backup', exact: true })).toBeVisible(); };
+const ouvrir = async (page: Page) => { await page.goto('/essai.html'); await expect(page.getByRole('heading', { name: 'Backup', exact: true })).toBeVisible(); };
 const emettre = async (page: Page, total: number) => { await page.getByRole('button', { name: 'Issue an invoice' }).click(); await expect(page.getByRole('heading', { name: new RegExp(`^${total} invoices? issued`) })).toBeVisible(); };
 const numeros = (page: Page) => page.locator('ol b').allInnerTexts();
 const telechargement = async (page: Page, bouton: string | RegExp) => { const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: bouton }).click()]); return { nom: d.suggestedFilename(), chemin: await d.path() }; };

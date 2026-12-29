@@ -12,7 +12,7 @@ L'outil sert deux fois : Guillaume l'utilise lui-même et le présente dans son 
 
 **Raté si** : l'outil affiche « sauvegardé » à tort, crée deux factures avec le même numéro sur un appareil, laisse modifier une facture émise, ou se présente comme « conforme » ou « certifié ».
 
-**Hors périmètre** : paiement en ligne, comptes, synchronisation, comptabilité, stock, plusieurs devises, relances automatiques, signature électronique, transmission à la MRA, sauvegarde Google Drive (préparée, pas construite). Aucune donnée de carte bancaire, nulle part.
+**Hors périmètre** : paiement en ligne, comptes, synchronisation, comptabilité, stock, plusieurs devises, relances automatiques, signature électronique, transmission à la MRA, sauvegarde Google Drive (préparée, pas construite). Aucune donnée de carte bancaire, nulle part : la base refuse un texte qui en contient une.
 
 ## 2. Approches étudiées
 

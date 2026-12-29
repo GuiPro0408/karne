@@ -37,9 +37,16 @@ describe('lireMontant', () => {
 });
 
 describe('lireQuantite', () => {
-  test.each([['3', 3000], ['3.2', 3200], ['3,2', 3200], ['1,250', 1250], ['0.001', 1], ['1 200', 1200000]])(
-    'comprend « %s »', (texte, attendu) => expect(lireQuantite(texte)).toBe(attendu));
-  test.each(['', '1.2345', '-1', '1,234.5', '1000000'])('refuse « %s »', texte => expect(lireQuantite(texte)).toBeNull());
+  test.each([['3', 3000], ['3.2', 3200], ['3,2', 3200], ['2,25', 2250], ['0.001', 1], ['1 200', 1200000], ['1.250', 1250]])(
+    'comprend « %s » dans les deux langues', (texte, attendu) => { expect(lireQuantite(texte, 'fr')).toBe(attendu); expect(lireQuantite(texte, 'en')).toBe(attendu); });
+  test('« 1,250 » : mille deux cent cinquante en anglais, un et quart en français', () => {
+    expect(lireQuantite('1,250', 'en')).toBe(1250000); expect(lireQuantite('1,250', 'fr')).toBe(1250);
+    expect(lireQuantite('12,500.5', 'en')).toBe(12500500); expect(lireQuantite('0,250', 'en')).toBe(250);
+  });
+  test.each(['', '1.2345', '-1', '1000000'])('refuse « %s »', texte => { expect(lireQuantite(texte, 'en')).toBeNull(); expect(lireQuantite(texte, 'fr')).toBeNull(); });
+  test('relit toute quantité affichée, dans sa langue', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 999_999_999 }), fc.constantFrom('fr' as const, 'en' as const), (q, langue) => lireQuantite(formaterQuantite(q, langue), langue) === q));
+  });
 });
 
 describe('lirePourcentage', () => {

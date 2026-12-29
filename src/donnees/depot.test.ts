@@ -154,7 +154,69 @@ describe('clients et prestations', () => {
   });
 });
 
+describe('devis', () => {
+  beforeEach(async () => { await depot.enregistrerBrouillon('devis', devis('d1')); });
+  test('une validité déjà passée empêche l’envoi', async () => {
+    await expect(depot.emettre('devis', 'd1', '2027-02-04')).rejects.toMatchObject({ code: 'incomplet', manques: ['validite'] });
+    expect(await depot.emettre('devis', 'd1', '2027-02-03')).toBe('D-2027-001');
+  });
+  test('un devis envoyé se refuse une fois, et garde son contenu', async () => {
+    expect(await code(depot.refuserDevis('d1', JOUR))).toBe('action_impossible');
+    await depot.emettre('devis', 'd1', JOUR); const avant = (await lire()).devis[0]!;
+    await depot.refuserDevis('d1', JOUR);
+    expect((await lire()).devis[0]).toEqual({ ...avant, etat: 'refuse' });
+    expect(await code(depot.refuserDevis('d1', JOUR))).toBe('action_impossible');
+  });
+  test('un devis expiré se refuse aussi', async () => { await depot.emettre('devis', 'd1', JOUR); await depot.refuserDevis('d1', '2028-01-01'); expect((await lire()).devis[0]!.etat).toBe('refuse'); });
+});
+
+describe('jamais de numéro de carte', () => {
+  const carte = 'x 4111 1111 1111 1111';
+  test.each<[string, (d: Depot) => Promise<unknown>]>([
+    ['entreprise', d => d.enregistrerEntreprise({ ...ENTREPRISE_EXEMPLE, logo: null, telephone: carte })], ['client', d => d.enregistrerClient({ ...CLIENT_EXEMPLE, contact: carte })],
+    ['prestation', d => d.enregistrerPrestation({ ...DONNEES_EXEMPLE.prestations[0]!, designation: carte })], ['ligne de devis', d => d.enregistrerBrouillon('devis', devis('d1', { lignes: [{ ...LIGNES_EXEMPLE[0]!, designation: carte }] }))],
+    ['motif d’avoir', async d => { await d.enregistrerBrouillon('factures', facture('f1')); await d.emettre('factures', 'f1', JOUR); await d.enregistrerBrouillon('avoirs', { ...avoir('a1', [1000, 0, 0, 0]), motif: carte }); }],
+  ])('%s', async (_, agir) => { expect(await code(agir(depot))).toBe('carte'); expect(JSON.stringify(await lire())).not.toContain('4111'); });
+});
+
+test('un devis envoyé est celui qu’on a vu : refusé s’il a changé dans un autre onglet', async () => {
+  const vu = devis('d1', { note: 'vu' }); await depot.enregistrerBrouillon('devis', vu); const total = 4863373;
+  await depot.enregistrerBrouillon('devis', { ...vu, note: 'autre' });
+  expect(await code(depot.emettre('devis', 'd1', JOUR, { document: vu, total }))).toBe('action_impossible');
+  await depot.enregistrerBrouillon('devis', vu); await depot.enregistrerEntreprise({ ...ENTREPRISE_EXEMPLE, logo: null, tva: null });
+  expect(await code(depot.emettre('devis', 'd1', JOUR, { document: vu, total }))).toBe('action_impossible');
+  expect((await lire()).compteurs).toEqual({}); expect(await depot.emettre('devis', 'd1', JOUR, { document: vu, total: 4229020 })).toBe('D-2027-001');
+});
+
+describe('logo', () => {
+  const image = (id: string) => ({ id, type: 'image/png' as const, base64: 'iVBORw0KGgo=' });
+  test('s’enregistre avec l’entreprise ; l’ancien disparaît s’il ne sert plus', async () => {
+    await depot.enregistrerEntreprise({ ...ENTREPRISE_EXEMPLE, logo: 'l1' }, image('l1'));
+    await depot.enregistrerEntreprise({ ...ENTREPRISE_EXEMPLE, logo: 'l2' }, image('l2'));
+    expect((await lire()).images.map(i => i.id)).toEqual(['l2']);
+  });
+  test('reste tant qu’un document émis l’utilise', async () => {
+    await depot.enregistrerEntreprise({ ...ENTREPRISE_EXEMPLE, logo: 'l1' }, image('l1'));
+    await depot.enregistrerBrouillon('devis', devis('d1')); await depot.emettre('devis', 'd1', JOUR);
+    await depot.enregistrerEntreprise({ ...ENTREPRISE_EXEMPLE, logo: null });
+    const d = await lire(); expect(d.images.map(i => i.id)).toEqual(['l1']); controlerDonnees(d);
+  });
+});
+
 describe('numéro de départ', () => {
+  test('mal tapé, se corrige tant que rien n’est émis', async () => {
+    await depot.fixerDepart('F', 2027, 3200); await depot.fixerDepart('F', 2027, 32);
+    await depot.enregistrerBrouillon('factures', facture('f1')); expect(await depot.emettre('factures', 'f1', JOUR)).toBe('F-2027-032');
+  });
+  test('un compteur venu d’une sauvegarde ne se baisse pas', async () => {
+    await depot.remplacerTout({ ...DONNEES_VIDES, compteurs: { 'F-2027': 9 } }, { origine: 'autre', revision: 1 }, []);
+    expect(await code(depot.fixerDepart('F', 2027, 1))).toBe('numerotation_commencee');
+  });
+  test('un départ choisi avant un import ne permet pas de baisser le compteur importé', async () => {
+    await depot.fixerDepart('F', 2027, 10);
+    await depot.remplacerTout({ ...DONNEES_VIDES, compteurs: { 'F-2027': 9 } }, { origine: 'autre', revision: 1 }, []);
+    expect(await code(depot.fixerDepart('F', 2027, 1))).toBe('numerotation_commencee');
+  });
   test('se choisit avant la première émission seulement', async () => {
     await depot.fixerDepart('F', 2027, 32); await depot.enregistrerBrouillon('factures', facture('f1'));
     expect(await depot.emettre('factures', 'f1', JOUR)).toBe('F-2027-032');

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ajouterJours, estDepasse, formaterInstant, formaterJour, jourAMaurice, joursEntre } from './dates';
+import { ajouterJours, estDepasse, formaterInstant, formaterJour, jourAMaurice, jourValide, joursEntre } from './dates';
 
 describe('jourAMaurice', () => {
   test('change de jour à minuit à Maurice, soit 20 h UTC', () => {
@@ -26,6 +26,10 @@ describe('calendrier', () => {
   test('refuse une date qui n’existe pas', () => {
     expect(() => ajouterJours('2027-02-30', 1)).toThrow(RangeError);
     expect(() => ajouterJours('demain', 1)).toThrow(RangeError);
+  });
+  test('jourValide : ce qu’un champ de date peut contenir de pire', () => {
+    expect(jourValide('2027-01-04')).toBe(true);
+    for (const j of ['', '20277-01-01', '2027-02-30', '0000-00-00']) expect(jourValide(j)).toBe(false);
   });
   test('une échéance est dépassée à partir du lendemain', () => {
     expect(estDepasse('2027-02-03', '2027-02-03')).toBe(false);

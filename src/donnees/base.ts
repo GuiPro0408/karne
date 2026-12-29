@@ -13,6 +13,8 @@ export interface Etat {
   revision: number;
   origine: string;
   copie: string;
+  /** Rangs posés à la main et pas encore utilisés : eux seuls se corrigent. Absent des sauvegardes. */
+  departs?: Compteurs;
 }
 
 /** Propre à cet appareil : jamais dans une sauvegarde. */

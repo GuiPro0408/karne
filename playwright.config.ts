@@ -8,5 +8,5 @@ export default defineConfig({
   reporter: 'list',
   outputDir: 'node_modules/.cache/playwright',
   use: { baseURL: 'http://localhost:5191', channel: 'chrome' },
-  webServer: { command: 'npx vite build && npx vite preview --port 5191 --strictPort', url: 'http://localhost:5191', reuseExistingServer: false },
+  webServer: { command: 'npx vite build --mode essai --emptyOutDir && npx vite preview --outDir node_modules/.cache/essai --port 5191 --strictPort', url: 'http://localhost:5191', reuseExistingServer: false },
 });

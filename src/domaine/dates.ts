@@ -17,6 +17,10 @@ function enMs(jour: Jour): number {
   return ms;
 }
 
+export function jourValide(texte: string): boolean {
+  try { return enMs(texte) >= enMs('1900-01-01'); } catch { return false; }
+}
+
 export const ajouterJours = (jour: Jour, nombre: number): Jour => new Date(enMs(jour) + nombre * JOUR_MS).toISOString().slice(0, 10);
 
 export const joursEntre = (debut: Jour, fin: Jour): number => (enMs(fin) - enMs(debut)) / JOUR_MS;

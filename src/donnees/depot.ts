@@ -1,11 +1,12 @@
 import { calculerAvoir } from '../domaine/avoirs';
+import { contientCarte } from '../domaine/carte';
 import { calculerSiPossible, type Totaux } from '../domaine/calculs';
 import { FormeInattendue, type Controle } from '../domaine/controle';
-import type { Jour } from '../domaine/dates';
+import { estDepasse, type Jour } from '../domaine/dates';
 import { controlerEmission, type Manque } from '../domaine/emission';
-import { peutRemplacer } from '../domaine/etats';
-import type { Avoir, Client, Devis, Donnees, Emission, Entreprise, Facture, MouvementEnregistre, Prestation } from '../domaine/modele';
-import { attribuerNumero, fixerDepart, type Serie } from '../domaine/numeros';
+import { actionsDevis, peutRemplacer } from '../domaine/etats';
+import type { Avoir, Client, Devis, Donnees, Emission, Entreprise, Facture, Image, MouvementEnregistre, Prestation } from '../domaine/modele';
+import { attribuerNumero, fixerDepart, type Compteurs, type Serie } from '../domaine/numeros';
 import { refusMouvement, type RefusMouvement } from '../domaine/paiements';
 import { avancerCompteurs, FORMES, fusionnerCompteurs, JOURNAL_VIDE, type JournalSauvegarde, type Trace } from '../domaine/sauvegarde';
 import { LISTES, MAGASINS, nouvelleCopie, ouvrirBase, type Ecriture, type Etat, type Lecture, type Local } from './base';
@@ -13,7 +14,7 @@ import { LISTES, MAGASINS, nouvelleCopie, ouvrirBase, type Ecriture, type Etat, 
 /** Version de la mise en page des documents. */
 const MODELE = 1;
 
-export type CodeDonnees = 'introuvable' | 'document_emis' | 'incomplet' | 'ancien_devis_ferme' | 'avoir_trop_grand' | 'mouvement_refuse' | 'numerotation_commencee' | 'invalide' | 'lien_absent' | 'montant_trop_grand' | 'stockage_plein';
+export type CodeDonnees = 'introuvable' | 'document_emis' | 'incomplet' | 'ancien_devis_ferme' | 'avoir_trop_grand' | 'mouvement_refuse' | 'numerotation_commencee' | 'invalide' | 'lien_absent' | 'montant_trop_grand' | 'action_impossible' | 'carte' | 'stockage_plein';
 
 export class ErreurDonnees extends Error {
   readonly manques: Manque[];
@@ -29,12 +30,14 @@ type Contenu = Omit<Emission, 'numero' | 'jour' | 'ordre' | 'modele'>;
 interface Documents { devis: Devis; factures: Facture; avoirs: Avoir }
 export type TypeDocument = keyof Documents;
 
-export interface Instantane { donnees: Donnees; revision: number; origine: string; copie: string }
+export interface Instantane { donnees: Donnees; revision: number; origine: string; copie: string; departs: Compteurs }
 
 const estPlein = (e: unknown): boolean => e instanceof Error || e instanceof DOMException ? e.name === 'QuotaExceededError' : false;
 const exiger = <T>(x: T | undefined): T => { if (x === undefined) throw new ErreurDonnees('introuvable'); return x; };
 
 function controler<T>(forme: Controle<T>, valeur: T): void {
+  // Dernière barrière : quel que soit l'écran, aucun numéro de carte n'entre dans la base.
+  if (contientCarte(valeur)) throw new ErreurDonnees('carte');
   try { forme(valeur, 'saisie'); } catch (e) { throw e instanceof FormeInattendue ? new ErreurDonnees('invalide', { detail: e.message }) : e; }
 }
 
@@ -122,6 +125,7 @@ export async function ouvrirDepot(nom: string) {
     const d = exiger(await magasin.get(id));
     if (d.emission) throw new ErreurDonnees('document_emis');
     const contenu = await preparerEmission(tx, etat, 'devis', d);
+    if (estDepasse(d.validite, jour)) throw new ErreurDonnees('incomplet', { manques: ['validite'] });
     const ancien = d.remplace === null ? null : exiger(await magasin.get(d.remplace));
     if (ancien && !peutRemplacer(ancien)) throw new ErreurDonnees('ancien_devis_ferme');
     const emission = numeroter(etat, 'D', jour, contenu);
@@ -163,6 +167,7 @@ export async function ouvrirDepot(nom: string) {
       for (const v of d[l]) await (magasin as unknown as { put(v: unknown): Promise<unknown> }).put(v);
     }
     etat.entreprise = d.entreprise;
+    delete etat.departs;
     // Une nouvelle copie écrit dans de nouveaux fichiers : elle n'écrase pas les sauvegardes d'avant.
     etat.copie = nouvelleCopie();
     // La demande de refaire la sauvegarde survit au remplacement, pas les traces : elles décrivaient d'autres données.
@@ -191,7 +196,7 @@ export async function ouvrirDepot(nom: string) {
       const tx = db.transaction([...MAGASINS], 'readonly') as Lecture;
       const etat = exiger(await tx.objectStore('etat').get('etat'));
       const donnees = await toutLire(tx, etat);
-      return { donnees, revision: etat.revision, origine: etat.origine, copie: etat.copie };
+      return { donnees, revision: etat.revision, origine: etat.origine, copie: etat.copie, departs: etat.departs ?? {} };
     },
 
     async lireLocal<K extends keyof Local>(cle: K): Promise<Local[K] | null> {
@@ -215,7 +220,18 @@ export async function ouvrirDepot(nom: string) {
       annoncer();
     },
 
-    enregistrerEntreprise: (e: Entreprise) => ecrire(async (tx, etat) => { controler(FORMES.entreprise, e); await verifierLien(tx, 'images', e.logo); etat.entreprise = e; }),
+    /** `logo` : la nouvelle image, si elle change. */
+    enregistrerEntreprise: (e: Entreprise, logo?: Image) => ecrire(async (tx, etat) => {
+      controler(FORMES.entreprise, e);
+      const images = tx.objectStore('images');
+      if (logo) { controler(FORMES.images, logo); await images.put(logo); }
+      await verifierLien(tx, 'images', e.logo);
+      etat.entreprise = e;
+      // Un document émis garde le logo de son époque ; les autres images ne servent plus.
+      const documents = [...(await tx.objectStore('devis').getAll()), ...(await tx.objectStore('factures').getAll()), ...(await tx.objectStore('avoirs').getAll())];
+      const utiles = new Set([e.logo, ...documents.map(d => d.emission?.entreprise.logo)]);
+      for (const id of await images.getAllKeys()) if (!utiles.has(id)) await images.delete(id);
+    }),
     enregistrerClient: (c: Client) => ecrire(async tx => { controler(FORMES.clients, c); await tx.objectStore('clients').put(c); }),
     retirerClient: (id: string) => ecrire(async (tx): Promise<'archive' | 'supprime'> => {
       const client = exiger(await tx.objectStore('clients').get(id));
@@ -239,10 +255,26 @@ export async function ouvrirDepot(nom: string) {
       if (exiger(await tx.objectStore(type).get(id)).emission) throw new ErreurDonnees('document_emis');
       await tx.objectStore(type).delete(id);
     }),
+    refuserDevis: (id: string, jour: Jour) => ecrire(async tx => {
+      const d = exiger(await tx.objectStore('devis').get(id));
+      if (!actionsDevis(d, [], jour).refuser) throw new ErreurDonnees('action_impossible');
+      await tx.objectStore('devis').put({ ...d, etat: 'refuse' });
+    }),
     /** Numéro et copie figée dans la même transaction. Renvoie le numéro. */
-    emettre: (type: TypeDocument, id: string, jour: Jour) => ecrire((tx, etat) => EMETTRE[type](tx, etat, id, jour)),
+    emettre: (type: TypeDocument, id: string, jour: Jour, vu?: { document: Devis | Facture | Avoir; total: number }) => ecrire(async (tx, etat) => {
+      const avant = await tx.objectStore(type).get(id);
+      // Ce qui part est ce que l'utilisateur a sous les yeux, pas ce qu'un autre onglet vient d'écrire.
+      if (vu && avant && !avant.emission && JSON.stringify(avant) !== JSON.stringify(vu.document)) throw new ErreurDonnees('action_impossible');
+      const numero = await EMETTRE[type](tx, etat, id, jour);
+      if (vu && (await tx.objectStore(type).get(id))?.emission?.totaux.total !== vu.total) throw new ErreurDonnees('action_impossible');
+      return numero;
+    }),
     fixerDepart: (serie: Serie, annee: number, prochain: number) => ecrire(async (_tx, etat) => {
-      try { etat.compteurs = fixerDepart(etat.compteurs, serie, annee, prochain); } catch { throw new ErreurDonnees('numerotation_commencee'); }
+      const cle = `${serie}-${annee}`;
+      const { [cle]: rang, ...autres } = etat.compteurs;
+      const corrigeable = rang !== undefined && rang === etat.departs?.[cle];
+      try { etat.compteurs = fixerDepart(corrigeable ? autres : etat.compteurs, serie, annee, prochain); } catch { throw new ErreurDonnees('numerotation_commencee'); }
+      etat.departs = { ...etat.departs, [cle]: prochain - 1 };
     }),
     ajouterMouvement: (m: MouvementEnregistre) => ecrire(async tx => {
       controler(FORMES.mouvements, m);

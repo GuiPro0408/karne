@@ -9,7 +9,7 @@ import { creerSauvegardes, type Environnement, type Sauvegardes } from './sauveg
 
 const DELAI = 15;
 let n = 0; let depot: Depot; let s: Sauvegardes; let dossier: FauxDossier; let heure: Date; let partage: () => Promise<void>;
-const attendre = (ms = DELAI * 4) => new Promise(ok => setTimeout(ok, ms));
+const attendre = (ms = DELAI * 8) => new Promise(ok => setTimeout(ok, ms));
 const env = (): Environnement => ({
   delai: DELAI, maintenant: () => heure, choisirDossier: async () => commeDossier(dossier), peutPartager: () => true, partager: () => partage(),
   telecharger: () => undefined, persister: async () => false, estDurable: async () => false, verrou: (_nom, agir) => agir(),

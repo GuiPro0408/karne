@@ -1,4 +1,6 @@
+import type { Manque } from '../domaine/emission';
 import type { CodeSauvegarde } from '../domaine/sauvegarde';
+import type { CodeDonnees } from '../donnees/depot';
 import type { ErreurEcriture } from '../donnees/sauvegardes';
 
 const n = (nombre: number, un: string, plusieurs = `${un}s`) => `${nombre} ${nombre === 1 ? un : plusieurs}`;
@@ -12,6 +14,77 @@ export const en = {
   echec: 'That did not work, and nothing was changed. Try again.',
   baseFermee: 'Karne was updated or erased in another tab. Reload this page to continue.',
   recharger: 'Reload',
+  panne: 'Something went wrong on this screen. Your saved data is safe. Reload to continue.',
+
+  annuler: 'Cancel',
+  enregistrer: 'Save',
+  fermer: 'Close',
+  garde: 'Kept in this browser.',
+  carte: 'This looks like a bank card number. Karne does not keep card numbers: remove it to continue.',
+  nombre: 'Not a number Karne understands. The last value is kept.',
+  tropGrand: 'This total is too large for Karne.',
+  nav: { menu: 'Main menu', devis: 'Quotes', clients: 'Clients', prestations: 'Services', plus: 'More', entreprise: 'My business', sauvegarde: 'Backup' },
+  bandeau: { aucune: 'No backup yet', derniere: (quand: string) => `Backup: ${quand}`, depuis: (nombre: number) => (nombre === 0 ? 'no change since' : `${n(nombre, 'change')} since`), attention: 'Backup needs you' },
+  demo: { bandeau: 'Demo. Every name and number here is made up.', quitter: 'Erase the demo and start', sauvegarde: 'The demo is not backed up. Erase it to start with your own business.' },
+
+  bienvenue: {
+    slogan: 'Quotes and invoices, on your phone, with no account and no connection.',
+    donnees: 'Everything stays in this browser. There is no sync between devices, and clearing the browser erases what you have not backed up.',
+    nom: 'Your business name',
+    nomManque: 'Enter a name. You can change it later.',
+    commencer: 'Start my first quote',
+    essayer: 'Try with made-up data',
+    limite: 'Karne does not send anything to the MRA. If your turnover is above Rs 40 million a year, or if the MRA wrote to you about e-invoicing, you need other software.',
+  },
+
+  devis: {
+    titre: 'Quotes', nouveau: 'New quote', aucun: 'No quote yet. Your first one takes about two minutes.', aucunTrouve: 'No quote matches.',
+    chercher: 'Search a client or number', etat: 'Status', tous: 'All',
+    etats: { brouillon: 'Draft', envoye: 'Sent', expire: 'Expired', accepte: 'Accepted', refuse: 'Refused' },
+    sansClient: 'No client yet', valable: (jour: string) => `Valid until ${jour}`,
+    retour: 'All quotes', introuvable: 'This quote is not in this browser.',
+    saisie: 'Edit', apercu: 'Preview',
+    client: 'Client', choisirClient: 'Choose a client', nouveauClient: 'New client',
+    lignes: 'Lines', ajouter: 'Add a line', mesPrestations: 'My services, one tap to add', toutes: 'All services',
+    designation: 'Service or item', quantite: 'Quantity', unite: 'Unit', prix: 'Unit price (Rs)', soumise: 'VAT applies to this line', retirer: 'Remove', terminer: 'Done', garder: 'Save to my services', gardee: 'Saved to my services',
+    sansNom: 'Unnamed line', unites: ['h', 'd', 'm', 'm²', 'pcs', 'lump sum'], uniteDepart: 'pcs',
+    conditions: 'Terms', remise: 'Discount', acompte: 'Deposit requested', sorte: { aucune: 'None', pourcentage: 'Percent', montant: 'Amount' }, valeurPart: { pourcentage: 'Percent (%)', montant: 'Amount (Rs)' },
+    validite: 'Valid until', langue: 'Document language', langues: { en: 'English', fr: 'French' }, note: 'Note on the document',
+    total: 'Total', totalTva: 'Total, VAT included',
+    envoyer: 'Send', supprimer: 'Delete this draft', supprimerSur: 'Delete this draft? This cannot be undone.', supprimerOui: 'Delete',
+    remplacera: (numero: string) => `Sending this version will close ${numero}.`,
+    manque: 'Before sending',
+    confirmer: 'Send this quote?', figer: 'It gets its number and can no longer be changed. You can still make a new version.', prochain: 'Next number', date: 'Issue date',
+    dateAnterieure: 'This date is earlier than your last document. Check the date of this device.', dateLointaine: 'This date is more than 60 days after your last document. Check the date of this device.', dateBonne: 'The date is right',
+    numeroter: 'Number and send', pdf: 'The PDF and the share button come in step 4 of the project.',
+    emis: (jour: string) => `Sent on ${jour}`, nouvelleVersion: 'Make a new version', reprendre: 'Continue the new version', refuser: 'Mark as refused', refuserSur: 'Mark this quote as refused?', facture: 'Turning an accepted quote into an invoice comes in step 5.',
+    remplacePar: 'Replaced by', remplace: 'Replaces',
+  },
+  manques: {
+    nom: 'Your business name is missing.', client: 'Choose a client.', lignes: 'Add at least one line.', ligne_incomplete: 'A line has no name or no quantity.', validite: 'The “valid until” date has passed.',
+    adresse: 'Your address is missing.', brn: 'Your BRN is missing.', numero_tva: 'Your VAT number is missing.', brn_client: 'The client’s BRN is missing.',
+  } as Record<Manque, string>,
+  erreursDonnees: {
+    document_emis: 'This document has already been sent. It cannot be changed.', ancien_devis_ferme: 'The earlier version has been accepted or replaced, so this one cannot be sent.', lien_absent: 'The client was removed in another tab. Choose another one.',
+    montant_trop_grand: 'This total is too large for Karne.', introuvable: 'This item no longer exists.', action_impossible: 'This quote has changed in another tab. Look at it again.', numerotation_commencee: 'This numbering has already started.',
+  } as Partial<Record<CodeDonnees, string>>,
+
+  clients: {
+    titre: 'Clients', nouveau: 'New client', modifier: 'Edit client', aucun: 'No client yet.', archives: 'Show archived clients', archive: 'Archived',
+    nom: 'Name', nomManque: 'Enter a name.', type: 'Type', types: { entreprise: 'Business', particulier: 'Individual' }, contact: 'Phone or email', adresse: 'Address',
+    brn: 'BRN', brnAide: 'Needed on your documents when the client is a registered business.', numeroTva: 'VAT number, if registered',
+    carte: 'National ID number', carteAide: 'Only if this person asks for their name on a VAT invoice. Otherwise leave it empty.',
+    retirer: 'Remove', restaurer: 'Restore',
+  },
+  prestations: { titre: 'Services', nouvelle: 'New service', modifier: 'Edit service', aucune: 'No saved service yet. Save the ones you sell often, then add them to a quote in one tap.', nomManque: 'Enter a name.', supprimer: 'Delete' },
+  entreprise: {
+    titre: 'My business', intro: 'This is what your clients see on your documents. Sent documents keep the details they were sent with.',
+    identite: 'Identity', nom: 'Business name', adresse: 'Address', telephone: 'Phone', email: 'Email', brn: 'BRN', logo: 'Logo', logoAide: 'PNG or JPEG.', choisirLogo: 'Choose a logo', changerLogo: 'Change the logo', retirerLogo: 'Remove the logo', logoRefuse: 'This image cannot be read. Use a PNG or JPEG file.',
+    tva: 'VAT', assujetti: 'My business is registered for VAT', taux: 'VAT rate (%)', numeroTva: 'VAT registration number', tvaAide: 'If you are not registered, no VAT ever appears on your documents. The law forbids it.',
+    paiement: 'Payment and terms', coordonnees: 'How to pay you', coordonneesAide: 'Bank and account number, or mobile payment number. Never a card number.', conditions: 'Terms printed on your documents',
+    defauts: 'Defaults for new documents', validite: 'Quotes stay valid (days)', echeance: 'Invoices are due after (days)', langue: 'Document language',
+    numeros: 'Numbering', numerosAide: 'Already have quotes or invoices this year? Set the next number before you send the first one here.', prochains: { D: 'Next quote', F: 'Next invoice', A: 'Next credit note' }, fixer: 'Set', commencee: 'already started', numeroInvalide: 'Enter a whole number from 1.',
+  },
 
   titre: 'Backup',
   intro: 'Your clients and documents live only in this browser. A backup is the one thing that protects them.',

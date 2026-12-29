@@ -1,4 +1,4 @@
-// Page d'essai de l'étape 2 : elle remplit la base pour montrer l'écran Sauvegarde. Remplacée à l'étape 3.
+// Banc d'essai de la sauvegarde, pour les tests dans Chrome. Absent du site publié.
 import { useEffect, useState } from 'react';
 import { formaterMontant } from '../domaine/argent';
 import { ajouterJours, formaterJour, jourAMaurice } from '../domaine/dates';
@@ -110,7 +110,7 @@ function Essai({ depot, sauvegardes }: Ouvert) {
   );
 }
 
-export function DemoDonnees() {
+export function BancSauvegarde() {
   const { textes, changer } = useLangue();
   const [ouvert, setOuvert] = useState<Ouvert | 'echec' | null>(null);
   useEffect(() => { ouverture.then(setOuvert, () => setOuvert('echec')); }, []);
