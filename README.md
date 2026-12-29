@@ -4,6 +4,8 @@
 
 Quotes and invoices for Mauritian tradespeople, on a phone, with no account and no connection. A quote takes a couple of minutes, goes out as a PDF, then turns into an invoice when the client says yes.
 
+**[Try the demo](https://karne.guillaumejuste.com)**
+
 ![Home, a quote being written, and the quote turning into an invoice, on a phone](docs/portfolio/telephones.png)
 
 > **Demo.** "Atelier Zetwal", its clients, its prices and all its numbers are made up. A banner and the word "DEMONSTRATION" on every document say so.
