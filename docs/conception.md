@@ -33,7 +33,7 @@ Sources consultées le 29 décembre 2026.
 | Mentions d'une facture avec TVA | Loi TVA, article 20(2) ; [communiqué du 29/11/2018](https://www.mra.mu/download/Invoicing291118.pdf) | Mots « VAT INVOICE » même en français, nom, adresse, BRN, numéro de TVA, numéro de série, date, description, quantité, valeur soumise ou non, taux, montant |
 | Client particulier qui demande son nom sur une facture avec TVA | Article 20(2A) | Champ facultatif pour son numéro de carte d'identité |
 | Pas de TVA affichée par un non-assujetti | Article 20(5) | Aucun mot, taux ni montant de TVA sur ses écrans de saisie et ses documents |
-| BRN sur chaque document, et celui du client enregistré | [Business Registration Act](https://companies.govmu.org/cbrd/wp-content/uploads/2026/09/BusinessRegistrationAct2002-31-08-2026.pdf), article 14 | BRN du client demandé s'il s'agit d'une entreprise |
+| BRN sur chaque document, et celui du client enregistré | [Business Registration Act](https://companies.govmu.org/cbrd/wp-content/uploads/2026/09/BusinessRegistrationAct2002-31-08-2026.pdf), article 14 | BRN du client demandé s'il s'agit d'une entreprise ; numéro de TVA du client facultatif, exigé par l'article 20(2)(g) s'il est assujetti |
 | Conservation d'au moins 5 ans | Loi TVA, articles 19(4) et 20(4) ; [Income Tax Act](https://www.mra.mu/download/ITAConsolidated.pdf), article 153(3) | Rappel dans l'écran Sauvegarde ; aucune suppression de facture |
 | Facturation électronique au-dessus de Rs 40 millions depuis le 1er septembre 2026, ou sur notification | [MRA e-Invoicing](https://www.mra.mu/index.php/e-invoicing) | L'outil prévient, au premier lancement et dans « Mon entreprise », qu'il ne convient pas dans ces cas |
 
@@ -144,13 +144,13 @@ L'outil teste la fonction, jamais le nom du navigateur. Sans partage, il propose
 ### Fichier
 
 - Enveloppe JSON : nom du format, version, date, identifiant d'origine, identifiant de copie, numéro de changement, empreinte SHA-256 du contenu, puis contenu en clair ou chiffré. Logos compris.
-- L'extension est choisie à l'étape 2 parmi celles que le partage accepte réellement sur téléphone. L'import lit le contenu, pas l'extension.
+- Extension `.txt` : [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share) la compte parmi les fichiers partageables, pas `.json`. L'import lit le contenu, pas l'extension. Reste à confirmer sur un vrai téléphone.
 - Chiffrement facultatif par Web Crypto : clé dérivée du mot de passe par PBKDF2-SHA-256, 600 000 itérations, sel aléatoire ; contenu en AES-GCM 256 bits, vecteur nouveau à chaque écriture. L'écran prévient, avant l'activation, qu'un mot de passe perdu rend le fichier illisible.
-- Le mot de passe n'est jamais enregistré. Pour que la sauvegarde automatique continue, la clé dérivée est gardée dans IndexedDB sous une forme non exportable. Elle protège le fichier, pas l'appareil : les données locales restent en clair.
+- Le mot de passe n'est jamais enregistré. Pour que la sauvegarde automatique continue, la clé dérivée est gardée dans IndexedDB sous une forme non exportable. Elle protège le fichier, pas l'appareil : les données locales restent en clair. Les fichiers écrits avant l'activation restent lisibles, et l'écran le dit.
 
 ### Dossier automatique
 
-- Deux secondes après le dernier changement, l'outil écrit le fichier du jour, le relit et vérifie son empreinte. Il affiche « Sauvegardé » seulement après cette vérification.
+- Deux secondes après le dernier changement, l'outil écrit un fichier d'épreuve et le relit, puis écrit et relit le fichier du jour. Il affiche « Sauvegardé » seulement après cette vérification.
 - Un fichier par jour. Une écriture interrompue laisse la version précédente du jour intacte.
 - Il garde les 10 derniers jours et le premier fichier de chacun des 12 derniers mois. Il ne supprime que ses propres fichiers, reconnus par leur nom et leur identifiant de copie.
 - L'identifiant d'origine suit les données d'un appareil à l'autre. L'identifiant de copie est créé à l'installation et renouvelé à chaque import ; il fait partie du nom de fichier. Une autre installation, une base vidée ou une ancienne sauvegarde restaurée n'écrase donc jamais un bon fichier. Les fichiers des anciennes copies restent en place : l'utilisateur les supprime s'il le souhaite.
@@ -168,7 +168,7 @@ L'outil teste la fonction, jamais le nom du navigateur. Sans partage, il propose
 2. Convertir une ancienne version. Refuser une version plus récente que l'outil, en l'expliquant.
 3. Vérifier la cohérence : numéros uniques, liens valides, totaux recalculés identiques.
 4. Montrer ce qui est remplacé : nombre de clients, devis et factures, dernière facture, dates, dans les deux jeux de données.
-5. Après confirmation, préparer un fichier de sauvegarde des données actuelles, puis tout remplacer dans une seule transaction. Un échec laisse tout intact.
+5. Proposer d'abord de télécharger les données actuelles. Après confirmation, tout remplacer dans une seule transaction, qui garde aussi une copie des données remplacées. Un échec laisse tout intact ; un bouton annule le dernier import.
 6. Demander si des factures ont été émises après cette sauvegarde. Si oui, l'utilisateur indique le dernier numéro et le compteur repart après. Si l'identifiant d'origine est le même, l'outil garde toujours le compteur le plus haut.
 
 L'import remplace, il ne fusionne pas.
@@ -181,11 +181,11 @@ L'import remplace, il ne fusionne pas.
 
 ### Google Drive, plus tard
 
-Dossier, partage et téléchargement suivent une même interface : écrire, lister, lire, état de l'accès. Google Drive pourra s'y ajouter. Aucun code ni compte Google dans la version 1.
+Une destination relisible (écrire, relire, lister, supprimer, état de l'accès) permet de vérifier la sauvegarde. Le dossier suit cette interface et Google Drive pourra s'y ajouter. Le partage et le téléchargement remettent seulement un fichier. Aucun code ni compte Google dans la version 1.
 
 ## 8. Écrans
 
-Interface en français. Documents en français ou en anglais ; le texte saisi par l'utilisateur n'est pas traduit.
+Interface et documents en anglais par défaut, français au choix (demande de Guillaume, 29 décembre 2026). Le texte saisi par l'utilisateur n'est pas traduit.
 
 | Écran | Contenu |
 |---|---|
@@ -263,6 +263,5 @@ Une branche et un commit par étape, avec une démo visible. Rien en ligne sans 
 
 - Les données sont liées à l'adresse du site : en changer oblige à passer par une sauvegarde. Guillaume choisit donc l'adresse définitive avant d'y saisir de vraies données. Elle est réservée à Karne, pas partagée avec d'autres projets.
 - D'ici là, tout reste local. Le partage, le dossier et le chiffrement exigent une adresse sécurisée : sur Android, les essais passent par un câble USB et `localhost`. Sur iPhone, il faudrait un aperçu en ligne, à demander à Guillaume le moment venu.
-- L'extension du fichier de sauvegarde est fixée à l'étape 2 par un essai sur un vrai téléphone.
 
 À la fin de l'étape 6 : README, captures téléphone et ordinateur (2400 × 1650), exemple de PDF et texte court pour le portfolio, avec des faits vrais seulement.

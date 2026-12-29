@@ -11,17 +11,22 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "types": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:chrome": "playwright test"
   },
   "dependencies": {
+    "idb": "8.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
+    "fake-indexeddb": "6.2.9",
     "fast-check": "5.0.1",
     "tailwindcss": "4.3.5",
     "typescript": "7.1.2",

@@ -1,10 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DemoCalculs } from './demo/DemoCalculs';
+import { DemoDonnees } from './demo/DemoDonnees';
 import './styles.css';
 
 createRoot(document.getElementById('racine')!).render(
   <StrictMode>
-    <DemoCalculs />
+    <DemoDonnees />
   </StrictMode>,
 );

@@ -2,17 +2,20 @@
 
 Devis et factures pour les indépendants et artisans mauriciens. Tout reste dans le navigateur : ni compte, ni serveur, ni mesure d'audience.
 
-**En construction.** L'étape 1 est faite : les règles d'argent, de numéros, d'états et de dates, avec leurs tests et une page de démonstration. Rien n'est encore enregistré.
+**En construction.** Les étapes 1 et 2 sont faites : règles d'argent et de documents, enregistrement dans le navigateur, sauvegarde et restauration. La page actuelle est un essai avec des données inventées.
+
+Interface et documents en anglais par défaut, français au choix.
 
 ```bash
 npm install
 npm run dev     # http://localhost:5190
-npm test
+npm test               # règles et données
+npm run test:chrome    # parcours dans Google Chrome, avec deux onglets
 npm run build
 ```
 
 - [Conception](docs/conception.md), avec les sources officielles consultées et ce qui n'a pas pu être confirmé
-- [Étape 1](docs/etape-1.md)
+- [Étape 1](docs/etape-1.md), [étape 2](docs/etape-2.md)
 
 Karne aide à préparer des documents. Il ne garantit pas leur conformité et ne transmet rien à la MRA.
 

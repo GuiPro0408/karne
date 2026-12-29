@@ -27,3 +27,8 @@ export function formaterJour(jour: Jour, langue: Langue): string {
   const texte = new Intl.DateTimeFormat(langue === 'fr' ? 'fr-FR' : 'en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(enMs(jour));
   return langue === 'fr' ? texte.replace(/^1 /, '1er ') : texte;
 }
+
+const HEURE = new Intl.DateTimeFormat('en-GB', { timeZone: 'Indian/Mauritius', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+export const formaterInstant = (ms: number, langue: Langue): string =>
+  `${formaterJour(jourAMaurice(new Date(ms)), langue)} ${langue === 'fr' ? 'à' : 'at'} ${HEURE.format(ms)}`;

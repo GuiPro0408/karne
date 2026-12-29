@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ajouterJours, estDepasse, formaterJour, jourAMaurice, joursEntre } from './dates';
+import { ajouterJours, estDepasse, formaterInstant, formaterJour, jourAMaurice, joursEntre } from './dates';
 
 describe('jourAMaurice', () => {
   test('change de jour à minuit à Maurice, soit 20 h UTC', () => {
@@ -36,4 +36,10 @@ describe('calendrier', () => {
     expect(formaterJour('2027-02-01', 'fr')).toBe('1er février 2027');
     expect(formaterJour('2027-01-04', 'en')).toBe('4 January 2027');
   });
+});
+
+test('formaterInstant : date et heure de Maurice', () => {
+  const t = Date.parse('2027-01-04T20:05:00Z');
+  expect(formaterInstant(t, 'en')).toBe('5 January 2027 at 00:05');
+  expect(formaterInstant(t, 'fr')).toBe('5 janvier 2027 à 00:05');
 });
