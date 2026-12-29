@@ -1,6 +1,6 @@
 # Karne : conception de la version 1
 
-État au 29 décembre 2026 : à valider par Guillaume. « Choix proposé » signale une décision prise en son absence, à corriger si besoin.
+Validée par Guillaume le 29 décembre 2026. « Choix proposé » signale une décision de détail qu'il n'a pas choisie lui-même, à corriger si besoin.
 
 ## 1. But
 
@@ -20,7 +20,7 @@ L'outil sert deux fois : Guillaume l'utilise lui-même et le présente dans son 
 |---|---|---|---|
 | Direction visuelle | Karne, en bordeaux (choix de Guillaume) | Réglet ; Karne en rose, graphite ou aubergine | La souche montre le lien entre devis et facture |
 | Moteur PDF | `@react-pdf/renderer` | `@cantoo/pdf-lib` + `fontkit` | À poids proche (580 et 590 Ko), pdf-lib a échoué à alléger Work Sans et espacé mal le texte |
-| Acompte (**à confirmer par Guillaume**) | Facture complète dès l'acceptation, acompte = premier paiement | Factures d'acompte puis facture finale | Plus simple. Contrepartie pour un assujetti : émettre la facture complète rend la TVA due sur tout le montant, avant d'être payé (loi TVA, article 5(1)). L'outil le dit avant l'émission |
+| Acompte (choix de Guillaume) | Facture complète dès l'acceptation, acompte = premier paiement | Factures d'acompte puis facture finale | Plus simple. Contrepartie pour un assujetti : émettre la facture complète rend la TVA due sur tout le montant, avant d'être payé (loi TVA, article 5(1)). L'outil le dit avant l'émission |
 | Stockage | IndexedDB, sans serveur (choix de Guillaume) | Laravel, base distante | Rien à stocker ailleurs que chez l'utilisateur |
 
 ## 3. Règles mauriciennes appliquées

@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+
+@font-face { font-family: 'Work Sans'; src: url('./polices/WorkSans-Regular.ttf'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Work Sans'; src: url('./polices/WorkSans-Bold.ttf'); font-weight: 700; font-display: swap; }
+
+@theme {
+  --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+  --color-aplat: #651b2b;
+  --color-encre: #231c1d;
+  --color-bureau: #dedbd8;
+  --color-panneau: #f3f1ef;
+  --color-numero: #8c1d33;
+  --color-trait: #bdb5b3;
+}
+
+@layer base {
+  html { background: var(--color-bureau); color: var(--color-encre); color-scheme: light; font-variant-numeric: tabular-nums lining-nums; }
+  :focus-visible { outline: 3px solid var(--color-numero); outline-offset: 2px; }
+}
