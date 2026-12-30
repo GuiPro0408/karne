@@ -45,6 +45,7 @@ export const fr: Textes = {
     titre: 'Installer Karne', pourquoi: 'Il s’ouvre comme une application, marche sans connexion, et le navigateur garde mieux ses données.', bouton: 'Installer',
     iphoneTitre: 'Sur iPhone et iPad, ajoutez d’abord Karne à l’écran d’accueil', iphonePourquoi: 'Safari peut effacer les données d’un site que vous n’avez pas ouvert depuis un moment. Une application sur l’écran d’accueil les garde.', iphoneGestes: ['Touchez le bouton Partager de Safari.', 'Choisissez « Sur l’écran d’accueil ».', 'Ouvrez Karne depuis la nouvelle icône, et commencez là.'], iphoneDonnees: 'L’application de l’écran d’accueil démarre vide. Pour y amener ce que vous avez saisi ici, partagez un fichier de sauvegarde, puis restaurez-le dans l’application.',
   },
+  auteur: { par: 'Fait par Guillaume Juste.', contact: 'Envie d’un outil comme celui-ci ?' },
   miseAJour: { texte: 'Une nouvelle version de Karne est prête.', bouton: 'Mettre à jour' },
 
   devis: {

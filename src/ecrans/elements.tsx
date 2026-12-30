@@ -10,6 +10,11 @@ export function Bouton({ principal, className = '', ...reste }: ButtonHTMLAttrib
   return <button type="button" className={`min-h-12 cursor-pointer border px-5 py-2 text-left disabled:cursor-default disabled:opacity-60 ${style} ${className}`} {...reste} />;
 }
 export const Lien = ({ className = '', ...reste }: ButtonHTMLAttributes<HTMLButtonElement>) => <button type="button" className={`min-h-11 cursor-pointer text-left underline underline-offset-4 disabled:opacity-60 ${className}`} {...reste} />;
+/** Qui a fait Karne : le lien ouvre la page de contact du portfolio, dans un autre onglet. */
+export function Auteur({ className = '' }: { className?: string }) {
+  const { auteur } = useTextes();
+  return <p className={`text-sm ${className}`}>{auteur.par} <a href="https://guillaumejuste.com/contact?need=crm" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">{auteur.contact}</a></p>;
+}
 export const Boutons = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap gap-3">{children}</div>;
 
 function Entourage({ id, nom, aide, erreur, className = '', children }: Aide & { id: string; className?: string | undefined; children: ReactNode }) {

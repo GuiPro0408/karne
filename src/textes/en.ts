@@ -49,6 +49,7 @@ export const en = {
     titre: 'Install Karne', pourquoi: 'It opens like an app, works without a connection, and the browser keeps its data more safely.', bouton: 'Install',
     iphoneTitre: 'On iPhone and iPad, add Karne to your home screen first', iphonePourquoi: 'Safari can erase the data of a site you have not opened for a while. An app on the home screen keeps it.', iphoneGestes: ['Tap the Share button in Safari.', 'Choose “Add to Home Screen”.', 'Open Karne from the new icon, and start there.'], iphoneDonnees: 'The app on the home screen starts empty. To move what you entered here, share a backup file, then restore it in the app.',
   },
+  auteur: { par: 'Made by Guillaume Juste.', contact: 'Want one like this?' },
   miseAJour: { texte: 'A new version of Karne is ready.', bouton: 'Update now' },
 
   devis: {
