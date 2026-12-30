@@ -3,7 +3,7 @@ import { entrepriseDeDepart } from '../domaine/devis';
 import type { Sauvegardes } from '../donnees/sauvegardes';
 import { useTextes } from '../textes';
 import { useAction, useKarne } from './contexte';
-import { Alerte, Bouton, Champ, Lien } from './elements';
+import { Alerte, Auteur, Bouton, Champ, Lien } from './elements';
 import { Installer } from './Installer';
 import { Restaurer, useSauvegarde } from './Sauvegarde';
 import { aller } from './route';
@@ -44,6 +44,7 @@ export function Bienvenue({ essayer }: { essayer: () => void }) {
           {sauvegardes && reprise && <Reprise s={sauvegardes} />}
           <p className="border-t border-trait pt-5">{b.donnees}</p>
           <p className="text-sm">{b.limite}</p>
+          <Auteur className="border-t border-trait pt-3" />
         </div>
       </div>
     </main>

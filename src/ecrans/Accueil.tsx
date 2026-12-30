@@ -5,7 +5,7 @@ import { formaterInstant, formaterJour } from '../domaine/dates';
 import type { Sauvegardes } from '../donnees/sauvegardes';
 import { useTextes } from '../textes';
 import { useKarne } from './contexte';
-import { Bouton } from './elements';
+import { Auteur, Bouton } from './elements';
 import { Installer } from './Installer';
 import { aller } from './route';
 import { useSauvegarde } from './Sauvegarde';
@@ -83,7 +83,7 @@ export function Accueil() {
           {sauvegardes && <EtatSauvegarde s={sauvegardes} />}
         </div>
       </div>
-      {!demo && <div className="mt-6"><Installer /></div>}
+      {demo ? <Auteur className="mt-6" /> : <div className="mt-6"><Installer /></div>}
     </div>
   );
 }

@@ -28,6 +28,11 @@ test('nouvel appareil : une sauvegarde se restaure dès le premier écran', asyn
   const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the file' }).click()]); const neuf = await (await browser.newContext()).newPage(); await neuf.goto('/'); await neuf.getByRole('button', { name: 'I already have a backup' }).click();
   await neuf.getByLabel('Choose a backup file').setInputFiles(await d.path()); await neuf.getByRole('button', { name: 'Replace my data' }).click(); await expect(neuf.getByRole('heading', { name: 'Where things stand' })).toBeVisible(); await neuf.goto('/#/business'); await expect(neuf.getByLabel('Business name')).toHaveValue('Atelier Déménagé');
 });
+test('qui a fait Karne : le lien mène à la page de contact, au premier écran, dans la démonstration et dans Plus', async ({ page }) => {
+  const lien = (nom: string) => page.getByRole('link', { name: nom }); await page.goto('/'); await expect(page.getByText('Made by Guillaume Juste.')).toBeVisible(); await expect(lien('Want one like this?')).toHaveAttribute('href', 'https://guillaumejuste.com/contact?need=crm');
+  await page.getByRole('button', { name: 'Français' }).click(); await expect(lien('Envie d’un outil comme celui-ci ?')).toBeVisible(); await page.getByRole('button', { name: 'English' }).click();
+  await demo(page); await expect(lien('Want one like this?')).toBeVisible(); await page.goto('/#/more'); await expect(lien('Want one like this?')).toBeVisible();
+});
 test('un grand total tient dans sa colonne', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 }); await demo(page); await page.goto('/#/invoices/new/gros'); await page.getByLabel('Client').selectOption({ index: 1 }); await page.getByRole('button', { name: 'Add a line' }).click(); await page.getByLabel('Service or item').fill('X'); await page.getByLabel('Unit price (Rs)').fill('800000000'); await page.getByRole('button', { name: 'Issue', exact: true }).click(); await page.getByRole('button', { name: 'Issue the invoice' }).click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^F-/); await page.goto('/#/home');
   const b = page.getByText(/^Rs\s920,040,048\.75$/); await expect(b).toBeVisible(); expect(await b.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);

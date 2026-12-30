@@ -5,7 +5,7 @@ import { useTextes } from '../textes';
 import type { Textes } from '../textes/en';
 import { mettreAJour, useMiseAJour } from '../hors-ligne/service';
 import { useKarne } from './contexte';
-import { Lien } from './elements';
+import { Auteur, Lien } from './elements';
 import { Installer } from './Installer';
 
 const DEVANT = ['home', 'quotes', 'invoices', 'clients'] as const;
@@ -67,6 +67,6 @@ export function Plus() {
     <div className="mx-auto max-w-3xl space-y-6">{!demo && <Installer />}<div className="bg-white">
       {DERRIERE.map(p => <a key={p} href={`#/${p}`} className={rang}>{nomPage(p, t)}</a>)}
       <button type="button" lang={t.langue === 'en' ? 'fr' : 'en'} className={rang} onClick={changerLangue}>{t.autreLangue}</button>
-    </div></div>
+    </div><Auteur /></div>
   );
 }
