@@ -6,7 +6,7 @@ Devis et factures pour les artisans et indépendants mauriciens, sur téléphone
 
 **[Essayer la démonstration](https://karne.guillaumejuste.com)**
 
-![L'accueil, un devis en cours et le devis qui devient facture, sur téléphone](docs/portfolio/telephones.png)
+![L'accueil, un devis en cours et le devis qui devient facture, sur téléphone](docs/portfolio/telephones-fr.png)
 
 > **Démonstration.** « Atelier Zetwal », ses clients, ses prix et tous ses numéros sont inventés. Un bandeau et le mot « DÉMONSTRATION » sur chaque document le rappellent.
 
