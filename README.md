@@ -71,7 +71,7 @@ React, TypeScript, Vite, Tailwind and IndexedDB, with [@react-pdf/renderer](http
 | `src/ecrans` | Screens |
 | `src/hors-ligne` | Installation, offline use and updates |
 
-398 automated tests and 66 journeys in Chrome. Lighthouse on a phone, measured locally on 29 December 2026: 99 to 100 for performance and 100 for accessibility on the welcome screen (first visit), the home screen and an invoice (second visit).
+398 automated tests and 72 journeys in Chrome. Lighthouse on a phone, measured locally on 29 December 2026: 99 to 100 for performance and 100 for accessibility on the welcome screen (first visit), the home screen and an invoice (second visit).
 
 Not tried yet: a real phone (sharing, on-screen keyboard, installation), Safari and Firefox.
 

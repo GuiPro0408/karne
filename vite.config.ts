@@ -11,6 +11,9 @@ const POLITIQUE = [
   "connect-src 'self' data: blob:", "manifest-src 'self'", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'none'",
 ].join('; ');
 
+/** Lus par les moteurs et les aperçus de lien, jamais par l'application : inutile de les garder hors ligne. */
+const POUR_LES_ROBOTS = ['robots.txt', 'partage.jpg'];
+
 /** Écrit la politique de sécurité dans la page, et la liste des fichiers dans le service worker. */
 function horsLigne(): Plugin {
   return {
@@ -23,7 +26,7 @@ function horsLigne(): Plugin {
       ...Object.keys(bundle).filter(f => f.endsWith('.woff2')).map(f => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `./${f}`, crossorigin: '' }, injectTo: 'head' as const })),
     ],
     generateBundle(_options, paquet) {
-      const publics = readdirSync('public').filter(f => f !== 'robots.txt');
+      const publics = readdirSync('public').filter(f => !POUR_LES_ROBOTS.includes(f));
       const produits = Object.keys(paquet).filter(f => !f.includes('essai'));
       // La page se demande par son dossier : certains hébergeurs redirigent index.html.
       const fichiers = [...produits, ...publics].filter(f => f !== 'sw.js' && !f.endsWith('.map')).map(f => (f === 'index.html' ? '' : f)).sort();

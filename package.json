@@ -16,7 +16,7 @@
     "types": "tsc --noEmit",
     "test": "vitest run",
     "test:chrome": "playwright test",
-    "captures": "node scripts/captures.mjs"
+    "captures": "node scripts/captures.mjs && node scripts/partage.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "4.9.2",
